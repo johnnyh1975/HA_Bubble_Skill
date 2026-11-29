@@ -23,6 +23,45 @@ actual `var()` fallback chain in source rather than trusting documentation.
 
 ---
 
+## v1.8.1 — 2026-11-29
+
+**v1.8's release assets could not be installed.** The library itself is
+byte-identical to v1.8; only the packaging changed. This version exists so
+there is a way to tell an installable bundle from one that isn't.
+
+Claude looks for `<skill-name>/SKILL.md` inside an uploaded archive, and
+recognises nothing else as a skill. `release.yml` built the bundle into
+`dist/HA_Bubble_Skill/` — the **repository** name, hardcoded — so both assets
+carried `HA_Bubble_Skill/SKILL.md` while `SKILL.md` declares
+`name: ha-bubble-dashboard`. **v1.6 shipped the same defect**, and it went
+unnoticed because every release before v1.6 was zipped by hand, with the right
+folder name, by whoever did it.
+
+- The bundle folder and both asset filenames now come from `SKILL.md`'s `name`
+  field, resolved in the same step as the version. Assets are renamed from
+  `HA_Bubble_Skill_v<version>.zip` to `ha-bubble-dashboard-v<version>.zip`;
+  the `.skill` name is unchanged.
+- **New step: "Assert the archive is installable."** It checks the finished
+  archives, not the tree — the archive is what gets uploaded, and a wrong
+  top-level folder is invisible until the upload is rejected. It fails unless
+  each asset contains exactly `<name>/SKILL.md` and nothing outside
+  `<name>/`. Negative-tested against both broken shapes: the repo-named folder
+  that v1.6 and v1.8 actually shipped, and a `SKILL.md` loose at the archive
+  root.
+- `set -e` is now explicit on the build, verify and assert steps. GitHub
+  already runs `run:` with `bash -e`, so this changes nothing on the runner —
+  but without it a local test of an extracted step reports success while a
+  check inside it fails, which is how the packaged-copy verify step looked
+  fine during this round until the shell difference was noticed.
+
+The whole build chain was run locally before pushing — resolve, build, verify
+the packaged copy, assert — and ends with both assets carrying
+`ha-bubble-dashboard/SKILL.md` and no stray entries.
+
+**If you installed from a v1.6 or v1.8 asset and it was rejected,** that is
+why. Download the v1.8.1 asset instead.
+
+
 ## v1.8 — 2026-10-30
 
 Bubble Card v3.4.0 → **v3.4.2** and Statistics Graph Chart Card v4.02 →

@@ -94,9 +94,25 @@ jobs:
 
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
+          # The bundle's top-level folder has to be the SKILL NAME, not the
+          # repository name: Claude looks for <name>/SKILL.md inside the
+          # archive and does not recognise anything else as a skill. This was
+          # hardcoded to the repo name through v1.6 and v1.8, which made both
+          # releases' assets impossible to install.
+          SKILL_NAME=$(python3 - <<'PY'
+          import re
+          text = open('SKILL.md', encoding='utf-8').read()
+          block = re.search(r'(?ms)^(?:---\n)?(.*?)^---', text).group(1)
+          print(re.search(r'^name:\s*(\S+)', block, re.M).group(1))
+          PY
+          )
+          echo "SKILL_NAME=$SKILL_NAME" >> "$GITHUB_ENV"
+          echo "bundle folder: $SKILL_NAME/"
+
       - name: Build bundle
         run: |
-          mkdir -p dist/HA_Bubble_Skill
+          set -e
+          mkdir -p "dist/$SKILL_NAME"
           # The bundle is what users install as a skill. Repository tooling
           # and development history are not part of it.
           rsync -a --exclude '.git' --exclude '.github' --exclude 'dist' \
@@ -106,26 +122,52 @@ jobs:
                    --exclude 'CODE-REVIEW-LOG.md' \
                    --exclude 'EVAL-SCORESHEET.md' \
                    --exclude 'RELEASE_NOTES_v*.md' \
-                   ./ dist/HA_Bubble_Skill/
+                   ./ "dist/$SKILL_NAME/"
           cd dist
-          zip -rq "HA_Bubble_Skill_v${VERSION}.zip" HA_Bubble_Skill
+          zip -rq "${SKILL_NAME}-v${VERSION}.zip" "$SKILL_NAME"
           # Same tree as a .skill bundle, for direct install.
-          cp "HA_Bubble_Skill_v${VERSION}.zip" "ha-bubble-dashboard-v${VERSION}.skill"
+          cp "${SKILL_NAME}-v${VERSION}.zip" "${SKILL_NAME}-v${VERSION}.skill"
           ls -la
 
       # The bundle ships without scripts/, so run the checker from the repo
       # against the packaged tree rather than from inside it.
       - name: Verify the packaged copy
         run: |
-          cp -r scripts dist/HA_Bubble_Skill/scripts
-          (cd dist/HA_Bubble_Skill && python3 scripts/verify.py)
-          rm -rf dist/HA_Bubble_Skill/scripts
+          set -e
+          cp -r scripts "dist/$SKILL_NAME/scripts"
+          (cd "dist/$SKILL_NAME" && python3 scripts/verify.py)
+          rm -rf "dist/$SKILL_NAME/scripts"
           # Re-zip without the temporary scripts copy
-          rm -f "dist/HA_Bubble_Skill_v${VERSION}.zip" \
-                "dist/ha-bubble-dashboard-v${VERSION}.skill"
-          (cd dist && zip -rq "HA_Bubble_Skill_v${VERSION}.zip" HA_Bubble_Skill \
-             && cp "HA_Bubble_Skill_v${VERSION}.zip" \
-                   "ha-bubble-dashboard-v${VERSION}.skill")
+          rm -f "dist/${SKILL_NAME}-v${VERSION}.zip" \
+                "dist/${SKILL_NAME}-v${VERSION}.skill"
+          (cd dist && zip -rq "${SKILL_NAME}-v${VERSION}.zip" "$SKILL_NAME" \
+             && cp "${SKILL_NAME}-v${VERSION}.zip" \
+                   "${SKILL_NAME}-v${VERSION}.skill")
+
+      # The property that actually decides whether the asset installs. Checked
+      # on the finished archive rather than on the tree, because the archive is
+      # what the user uploads, and a wrong top-level folder is invisible until
+      # the upload is rejected.
+      - name: Assert the archive is installable
+        run: |
+          set -e
+          for f in "dist/${SKILL_NAME}-v${VERSION}.zip" \
+                   "dist/${SKILL_NAME}-v${VERSION}.skill"; do
+            if ! unzip -l "$f" | grep -qE "[[:space:]]${SKILL_NAME}/SKILL\.md\$"; then
+              echo "::error::$f does not contain ${SKILL_NAME}/SKILL.md — Claude will not recognise it as a skill"
+              unzip -l "$f" | head -20
+              exit 1
+            fi
+            # Nothing may sit outside that one folder, or the archive carries a
+            # second thing the app has to guess about.
+            STRAY=$(unzip -Z1 "$f" | grep -v "^${SKILL_NAME}/" || true)
+            if [ -n "$STRAY" ]; then
+              echo "::error::$f has entries outside ${SKILL_NAME}/:"
+              echo "$STRAY"
+              exit 1
+            fi
+            echo "$f: ${SKILL_NAME}/SKILL.md present, no stray entries"
+          done
 
       # body_path: CHANGELOG.md would paste all 480+ lines of history into
       # every release. Extract just this version's section.
@@ -156,7 +198,7 @@ jobs:
           name: v${{ env.VERSION }}
           target_commitish: ${{ github.sha }}
           files: |
-            dist/HA_Bubble_Skill_v*.zip
-            dist/ha-bubble-dashboard-v*.skill
+            dist/${{ env.SKILL_NAME }}-v${{ env.VERSION }}.zip
+            dist/${{ env.SKILL_NAME }}-v${{ env.VERSION }}.skill
           body_path: release-body.md
           generate_release_notes: false

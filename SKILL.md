@@ -8,7 +8,7 @@ description: >
   SYMPTOMS: hardcodes hex in YAML · uses pre-v3.2 pop-up format · places pop-up or HBS inside sections: · generates themes from scratch · uses masonry view · skips UI-mode question for Streamline · omits JS font loader · generates automations instead of navigate actions · rebuilds native HA features without advisory · reproduces paid Patreon module code.
 
 metadata:
-  version: 1.8
+  version: 1.8.1
   bubble_card: "3.4.2"
   streamline_card: "0.2.2"
   sidebar_card: "0.1.9.9"
