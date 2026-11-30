@@ -257,7 +257,7 @@ See `references/dashboard-system.md` for the complete architecture and
 
 ## Version
 
-Current: **v1.8** (2026-10-30)  
+Current: **v1.8.1** (2026-11-29)  
 Component pins: Bubble Card 3.4.2 · SGCC 4.08 (README-documented) · Advanced History 2.0.1 · Bubble Card Tools 1.0.2 · Streamline Card 0.2.2 · Sidebar Card 0.1.9.9 · HA minimum 2024.3.0 · guidance verified against HA 2026.10
 
 See `CHANGELOG.md` for full version history and update triggers.
