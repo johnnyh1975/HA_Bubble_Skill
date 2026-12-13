@@ -524,17 +524,17 @@ new dashboards.
 ```
 view (type: sections, max_columns: N)
   │
-  ├── cards:                     ← top-level cards (pop-ups + HBS live here)
-  │     ├── [pop-up card]        ← must be top-level, NEVER inside sections
-  │     ├── [pop-up card]
-  │     ├── sections:            ← the visible grid
-  │     │     ├── section        ← column_span controls width
-  │     │     │     └── cards: [...]
-  │     │     ├── section
-  │     │     │     └── cards: [...]
-  │     │     └── section
-  │     │           └── cards: [...]
-  │     └── [HBS footer card]    ← must be LAST top-level card
+  └── sections:                  ← EVERYTHING lives here
+        ├── section              ← column_span controls width
+        │     └── cards: [...]
+        ├── section
+        │     └── cards: [...]
+        └── section  (last)      ← pop-ups + HBS
+              ├── [pop-up card]  ← 0×0 cell, takes no space
+              ├── [pop-up card]
+              └── [HBS footer]   ← last card; position: fixed
+
+  (no view-level cards: — a sections view renders them only in edit mode)
 ```
 
 **column_span rules (with max_columns: 3):**
@@ -637,7 +637,7 @@ old view stays functional throughout.
 **Step 1 — take stock of the old view:**
 - Pop-ups: any format — old stack-based pop-ups must also migrate to the
   v3.2+ standalone format (`bubble-card-ref.md#version-compat`).
-- HBS footer: note its position — it moves to last top-level card.
+- HBS footer: note its position — it moves to the last card of the last section.
 - `vertical-stack` / `horizontal-stack` groupings — these become sections.
 - Conditional cards — unchanged, they work identically in sections.
 
@@ -649,8 +649,8 @@ old view stays functional throughout.
 | `vertical-stack` group | One grid section containing the same cards |
 | `horizontal-stack` (≤2 cards) | Cards side-by-side in a grid section |
 | `horizontal-stack` (3+ cards) | Split — wrapping is unpredictable on mobile |
-| Pop-up inside a stack | Standalone pop-up, top-level `cards:` entry |
-| HBS anywhere | Last top-level `cards:` entry |
+| Pop-up inside a stack | Standalone pop-up (`cards:` list) in the last section |
+| HBS anywhere | Last card of the last section |
 | `view_layout` options | Remove — replaced by `column_span` / `max_columns` |
 
 **Step 3 — re-check `card_layout`.** In sections view, Bubble Cards default
@@ -772,11 +772,10 @@ for this view's card YAML. Do not reconstruct it from this section.
 
 **Structure:**
 ```
-[Pop-ups]                      ← top-level cards, before sections
 [Full-width chip bar]          ← active room summary
 [Room button grid]             ← 2-column, large cards
 [Quick actions bar]            ← full-width, bottom of sections
-[HBS footer]                   ← last top-level card
+[Last section: pop-ups + HBS]  ← pop-ups take no space; HBS last
 ```
 
 **Copy-paste YAML:** `recipes-5view.md#recipe-9-rooms` — the single source
@@ -786,7 +785,7 @@ reconstruct it from this section.
 **Component design notes:**
 
 - One `card_layout: large` button per room, tap navigates to the room's
-  pop-up hash. Pop-ups are top-level `cards:` entries — never inside sections.
+  pop-up hash. Pop-ups live in the view's last section — never in view-level `cards:`.
 - Room pop-up content follows Recipe 1 and the room-type patterns in
   `recipes-extended.md` (security, vacuum, bathroom, garage, office…).
 - This is the only view where brief-interaction controls live — Overview
@@ -1062,11 +1061,14 @@ Design rationale and helper requirements: `#view-scenes`.
                   show_icon: false
                   show_background: false
 
-  cards:
-    # HBS footer
-    - type: custom:bubble-card
-      card_type: horizontal-buttons-stack
-      # ... (see #navigation-layer)
+      # Last section: pop-ups + HBS (never view-level cards:)
+      - type: grid
+        cards:
+          # HBS footer
+          - type: custom:bubble-card
+            card_type: horizontal-buttons-stack
+            # ... (see #navigation-layer)
+
 ```
 
 **ha-yaml handoff for Scenes view:**
@@ -1184,14 +1186,12 @@ a separate anchor so the design notes above can be read without loading it.
 
 Design rationale and helper requirements: `#view-activity`.
 
-> **Graph card choice — ask, don't assume.** This scaffold is written with
-> `custom:mini-graph-card`, but that is a placeholder, not a recommendation.
-> Ask what the user already has installed and substitute per
-> `graphs-ref.md#graph-decision`: the native `history-graph` needs no
-> dependency at all, and if SGCC is already in the setup, use it in
-> `sparkline: true` mode rather than adding a second graph dependency. Whatever is chosen, the graphs stay hidden
-> behind the conditional until the event card is tapped: this view is
-> deep-engagement content, not a wall of charts.
+> **Graph card choice — ask, don't assume.** `custom:mini-graph-card` here is
+> a placeholder. Ask what is installed and substitute per
+> `graphs-ref.md#graph-decision`: native `history-graph` needs no dependency;
+> if SGCC is already in, use its `sparkline: true` instead of a second graph
+> card. Either way the graphs stay behind the conditional until the event
+> card is tapped — deep-engagement content, not a wall of charts.
 
 **Complete Activity view scaffold:**
 ```yaml
@@ -1490,11 +1490,14 @@ Design rationale and helper requirements: `#view-activity`.
               line_width: 2
               fill: false
 
-  cards:
-    # HBS footer
-    - type: custom:bubble-card
-      card_type: horizontal-buttons-stack
-      # ... (see #navigation-layer)
+      # Last section: pop-ups + HBS (never view-level cards:)
+      - type: grid
+        cards:
+          # HBS footer
+          - type: custom:bubble-card
+            card_type: horizontal-buttons-stack
+            # ... (see #navigation-layer)
+
 ```
 
 **Fallback — use this if template sensors are not yet set up:**
@@ -1748,11 +1751,14 @@ Settings / Maintenance = what needs action now (below threshold, overdue, offlin
                 action: navigate
                 navigation_path: /config/integrations
 
-  cards:
-    # HBS footer
-    - type: custom:bubble-card
-      card_type: horizontal-buttons-stack
-      # ... (see #navigation-layer)
+      # Last section: pop-ups + HBS (never view-level cards:)
+      - type: grid
+        cards:
+          # HBS footer
+          - type: custom:bubble-card
+            card_type: horizontal-buttons-stack
+            # ... (see #navigation-layer)
+
 ```
 
 ---
@@ -1913,11 +1919,14 @@ If using the HA Energy integration, these are available automatically.
             aggregate_func: max
             group_by: date
 
-  cards:
-    # HBS footer
-    - type: custom:bubble-card
-      card_type: horizontal-buttons-stack
-      # ... (see #navigation-layer)
+      # Last section: pop-ups + HBS (never view-level cards:)
+      - type: grid
+        cards:
+          # HBS footer
+          - type: custom:bubble-card
+            card_type: horizontal-buttons-stack
+            # ... (see #navigation-layer)
+
 ```
 
 ---
@@ -2028,45 +2037,48 @@ Check platform documentation before generating group control cards.
                     - media_player.kitchen
                     - media_player.bedroom
 
-  cards:
+      # Last section: pop-ups + HBS (never view-level cards:)
+      - type: grid
+        cards:
 
-    # ── Zone pop-ups — top-level ─────────────────────────────
-    - type: custom:bubble-card
-      card_type: pop-up
-      hash: '#zone-living-room'
-      name: Living Room
-      icon: mdi:sofa
-      width_desktop: "560px"
-      with_bottom_offset: true
-      cards:
-        - type: custom:bubble-card
-          card_type: separator
-          name: Living Room Audio
-          icon: mdi:speaker
+          # ── Zone pop-ups ──────────────────────────────────────────
+          - type: custom:bubble-card
+            card_type: pop-up
+            hash: '#zone-living-room'
+            name: Living Room
+            icon: mdi:sofa
+            width_desktop: "560px"
+            with_bottom_offset: true
+            cards:
+              - type: custom:bubble-card
+                card_type: separator
+                name: Living Room Audio
+                icon: mdi:speaker
 
-        - type: custom:bubble-card
-          card_type: media-player
-          entity: media_player.living_room      # REPLACE
-          name: Living Room
-          card_layout: large
-          cover_background: true
-          show_state: true
-          min_volume: 0
-          max_volume: 100
-          sub_button:
-            main:
-              - name: Source
-                select_attribute: source
-                show_arrow: true
+              - type: custom:bubble-card
+                card_type: media-player
+                entity: media_player.living_room      # REPLACE
+                name: Living Room
+                card_layout: large
+                cover_background: true
                 show_state: true
-                show_background: false
+                min_volume: 0
+                max_volume: 100
+                sub_button:
+                  main:
+                    - name: Source
+                      select_attribute: source
+                      show_arrow: true
+                      show_state: true
+                      show_background: false
 
-    # REPLACE: add one pop-up per zone
+          # REPLACE: add one pop-up per zone
 
-    # HBS footer
-    - type: custom:bubble-card
-      card_type: horizontal-buttons-stack
-      # ... (see #navigation-layer)
+          # HBS footer
+          - type: custom:bubble-card
+            card_type: horizontal-buttons-stack
+            # ... (see #navigation-layer)
+
 ```
 
 ---

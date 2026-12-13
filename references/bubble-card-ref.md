@@ -38,14 +38,16 @@
 > used control sits below the fold makes the user wait for hydration before
 > they can touch it.
 
-> **Why pop-ups must be top-level cards, mechanically.** A pop-up suspends the
-> layout cell (`hui-card`) that hosts it so it reserves no height in the view.
-> A pop-up placed directly inside a grid, masonry or `layout-card` container
-> has no cell of its own — the nearest one wraps the whole view, and suspending
-> that would collapse every card. Bubble Card therefore treats a layout or view
-> host as a boundary and suspends nothing, so the pop-up reserves visible empty
-> space in the layout. This is the mechanism behind the placement rule, not
-> just a convention.
+> **Where a pop-up lives, mechanically.** In a **sections** view a pop-up goes
+> *inside a section*. There each card has its own `hui-card` cell; the pop-up
+> reports a 0×0 grid size (`getLayoutOptions`) and collapses that cell, so it
+> takes no space. View-level `cards:` are **not rendered at all** in a
+> sections view outside edit mode (`hui-sections-view` shows them only as a
+> greyed "imported cards" preview) — a pop-up there never connects, never
+> registers its hash, and never opens. The "layout boundary" in Bubble Card's
+> code is about `masonry-layout`, `grid-layout`, `layout-card` and `*-view`
+> hosts, which give a card no cell of its own — not about a section's
+> `type: grid`. Verified against HA frontend 20261125.5 and Bubble Card 3.4.3.
 
 **Always generate v3.2+ formats.** Never generate the pre-v3.2 pop-up pattern (separate stack + pop-up card at the top of a view). Never reference `bubble-pop-up-fix.js`. Never nest a `card_type: pop-up` inside another pop-up's `cards:` block — always unsupported, and v3.2.4+ surfaces an explicit editor warning for it.
 
@@ -64,8 +66,8 @@
 
 ### Pop-up card — v3.2+ standalone format
 
-Pop-ups are **top-level cards** in a view. They are hidden by default and
-opened by navigating to their `hash`. Content cards are defined inside the
+Pop-ups sit **in a section** (the last; `recipes-extended.md#recipe-0-scaffold`),
+open via `hash`, and need `cards:` as a **list** — bare `cards:` = legacy. Content cards are defined inside the
 pop-up using the `cards:` key — not in a surrounding stack.
 
 ```yaml
@@ -77,7 +79,8 @@ name: Living Room
 icon: mdi:sofa
 entity: light.living_room       # optional — colours header by light state
 width_desktop: "560px"
-with_bottom_offset: true        # required when HBS footer is present
+popup_mode: fit-content
+with_bottom_offset: true        # read only by fit-content/adaptive-dialog/HA style
 cards:
   - type: custom:bubble-card
     card_type: separator

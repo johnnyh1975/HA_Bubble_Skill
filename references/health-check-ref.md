@@ -29,8 +29,8 @@ View structure:
   View type: [sections / masonry / panel / unspecified]
   max_columns: [value or MISSING]
   theme: [view-level / card-level / missing]
-  Top-level cards: [count and types — pop-ups, HBS, other]
-  HBS present: [yes/no] — position: [last / not last / missing]
+  View-level cards: (sections view) [count and types — any here are NOT rendered]
+  HBS present: [yes/no] — position: [last card of last section / elsewhere / view-level / missing]
   Sections count: [N]
   Pop-up count: [N]
   Pop-up hashes: [list all hash: values found]
@@ -62,8 +62,9 @@ Chip bar present: [yes/no — mushroom-chips-card or sub-buttons chip strip]
 
 Pop-up format:
   hash: present on all pop-ups: [yes/no]
-  open_popup: true found (deprecated): [yes/no]
-  with_bottom_offset: true when HBS present: [yes/no]
+  cards: is a list on every pop-up: [yes/no — missing or bare `cards:` = legacy]
+  with_bottom_offset: set only with popup_mode fit-content / adaptive-dialog
+    or popup_style: home-assistant (ignored otherwise): [yes/no/n.a.]
 
 THEN generate findings from this completed parse.
 ```
@@ -75,42 +76,38 @@ THEN generate findings from this completed parse.
 Use these reference patterns during the parse pass. YAML indentation determines
 structure — read indentation carefully before flagging placement issues.
 
-**Pop-up placement — Critical if wrong:**
+**Pop-up and HBS placement (sections view) — Critical if wrong:**
+Home Assistant renders a sections view's view-level `cards:` **only in edit
+mode** (as a greyed "imported cards" block). A pop-up there never connects and
+its hash never opens; an HBS there never shows.
 ```yaml
-# CORRECT — pop-up as top-level card (indentation level 1 under cards:)
+# CORRECT — pop-ups and HBS inside the last section
+type: sections
+sections:
+  - type: grid
+    cards:
+      - type: custom:bubble-card
+        card_type: button          # visible content
+  - type: grid                     # last section
+    cards:
+      - type: custom:bubble-card
+        card_type: pop-up          # 0×0 cell — takes no space
+        hash: '#living-room'
+        cards: []
+      - type: custom:bubble-card
+        card_type: horizontal-buttons-stack   # last card
+        1_link: '#living-room'
+
+# WRONG — view-level cards: in a sections view (not rendered outside edit mode)
+type: sections
 cards:
-  - type: custom:bubble-card      # ← top-level
+  - type: custom:bubble-card
     card_type: pop-up
     hash: '#living-room'
-  sections:
-    - type: grid
-      cards:
-        - type: custom:bubble-card
-          card_type: button        # ← inside sections: correct
-
-# WRONG — pop-up inside sections: (indentation level 3+ under cards:)
-cards:
-  sections:
-    - type: grid
-      cards:
-        - type: custom:bubble-card  # ← inside sections: WRONG for pop-ups
-          card_type: pop-up
-```
-
-**HBS placement — Significant if wrong:**
-```yaml
-# CORRECT — HBS last top-level card
-cards:
-  - card_type: pop-up             # pop-ups first
-  - card_type: pop-up
-  sections: [...]
-  - card_type: horizontal-buttons-stack  # ← LAST
-
-# WRONG — HBS not last
-cards:
-  - card_type: horizontal-buttons-stack  # ← not last
-  - card_type: pop-up
-  sections: [...]
+    cards: []
+sections:
+  - type: grid
+    cards: []
 ```
 
 **Theme placement — Significant if on individual cards:**
@@ -140,20 +137,23 @@ styles: |
   .bubble-button { color: rgb(217, 190, 139); }  # ← Critical
 ```
 
-**Pop-up format — Significant if old format:**
+**Pop-up format — Critical if legacy (no `cards:` list):**
 ```yaml
-# CORRECT — v3.2+ format
+# CORRECT — v3.2+ standalone: cards: is a LIST (Bubble Card's own test)
 - type: custom:bubble-card
   card_type: pop-up
-  hash: '#living-room'           # ← required in v3.2+
-  width_desktop: "560px"
-  with_bottom_offset: true
+  hash: '#living-room'
+  entity: light.living_room      # optional — fine on the pop-up root
+  cards:
+    - type: custom:bubble-card
+      card_type: separator
+      name: Lights
 
-# WRONG — pre-v3.2 format
+# WRONG — legacy: no cards list (missing, or a bare `cards:` = null)
 - type: custom:bubble-card
   card_type: pop-up
-  open_popup: true               # ← deprecated: Significant finding
-  entity: light.living_room      # ← entity on pop-up root: check v3.2 compat
+  hash: '#living-room'
+  cards:                         # ← null, not a list → migration notice
 ```
 
 **Navigation cross-reference — Significant if broken:**
@@ -166,6 +166,7 @@ styles: |
 
 - card_type: pop-up
   hash: '#living-room'                  # ← matched: correct
+  cards: []
 
 # WRONG — broken navigation reference
 - card_type: button
@@ -336,10 +337,10 @@ Functionality broken or Iron Law violated.
 | Finding | Source |
 |---|---|
 | `type: masonry` or no view type | Outdated view type |
-| Pop-up inside `sections:` | Structural placement bug |
+| Pop-up or HBS in view-level `cards:` of a sections view | Not rendered outside edit mode — pop-up never opens |
+| Pop-up whose `cards` is missing or not a list | Legacy pop-up — migration notice, content not standalone |
 | Hardcoded hex / rgb on colour property | Iron Law violation |
 | Pop-up missing `hash:` | Pop-up cannot open |
-| `open_popup: true` on pop-up | Deprecated pre-v3.2 format |
 | Broken navigation cross-reference | Dead link — button goes nowhere |
 
 **Significant — fix soon**
@@ -347,12 +348,11 @@ UX materially degraded or behaviour unreliable.
 
 | Finding | Source |
 |---|---|
-| HBS not last top-level card | HBS positioning rule |
+| HBS not the last card of the last section | Convention — keeps it out of the content flow |
 | `background_update: true` on non-realtime entity | Performance |
 | Mixed engagement types on one view | Engagement-type model |
 | `theme:` set on individual cards | Theme architecture |
-| `with_bottom_offset` missing when HBS present | Pop-up overlap |
-| Old pop-up format (`open_popup: true`) | Version compat |
+| `with_bottom_offset` missing on a `fit-content` / `adaptive-dialog` / HA-style pop-up with HBS | Pop-up overlap (other modes ignore it) |
 
 **Advisory — consider improving**
 Improvement opportunities — never prescriptive.

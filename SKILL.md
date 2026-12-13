@@ -5,7 +5,7 @@ description: >
   
   TRIGGERS: Bubble Card (any card type), Lovelace dashboards, CSS themes, colour palettes, fonts, Streamline templates, Sidebar Card nav, Mushroom chips, room pop-ups, wall panels, masonry→sections migration, native-vs-custom dashboard decisions, troubleshooting.
   
-  SYMPTOMS: hardcodes hex in YAML · uses pre-v3.2 pop-up format · places pop-up or HBS inside sections: · generates themes from scratch · uses masonry view · skips UI-mode question for Streamline · omits JS font loader · generates automations instead of navigate actions · rebuilds native HA features without advisory · reproduces paid Patreon module code.
+  SYMPTOMS: hardcodes hex in YAML · uses pre-v3.2 pop-up format · places pop-up or HBS in view-level cards: of a sections view · generates themes from scratch · uses masonry view · skips UI-mode question for Streamline · omits JS font loader · generates automations instead of navigate actions · rebuilds native HA features without advisory · reproduces paid Patreon module code.
 
 metadata:
   version: 1.9.0
@@ -36,7 +36,7 @@ POP-UPS:    Always use v3.2+ standalone format with cards: block. No separate st
 TEMPLATES:  Read bubble-card-ref.md before generating any Bubble Card YAML.
 THEMES:     Output is a .yaml theme file for /config/themes/ — not inline card styles.
 DASHBOARD:  Ask UI-mode vs YAML-mode before using Streamline Card !include syntax.
-PLACEMENT:  Pop-ups and HBS footer are top-level view cards ONLY — never inside sections:
+PLACEMENT:  Sections view: pop-ups + HBS go INSIDE a section — never view-level cards: (HA renders those only in edit mode)
 ```
 
 These six rules prevent 95% of errors. Violating any of them produces YAML that
@@ -231,7 +231,7 @@ bubble-card-ref.md#module-authoring first for the module's top-level structure
 `#system-overview`★ · `#native-first` · `#navigation-layer` · `#classification-output` · `#full-dashboard-workflow` · `#entity-rename-risk` · `#entity-inventory` · `#device-type-profiles` · `#wall-panel-hardening` · `#sections-anatomy` · `#multi-view-design` · `#panel-view` · `#masonry-migration` · `#native-interop` · `#view-overview` · `#view-rooms` · `#view-scenes` · `#view-scenes-scaffold` · `#view-activity` · `#view-activity-scaffold` · `#view-settings` · `#extension-energy` · `#extension-music`
 
 **recipes-extended.md** — room pop-up patterns + core recipes 1–6:
-`#security-popup` · `#energy-view` · `#vacuum-popup` · `#presence-panel` · `#bathroom-popup` · `#garage-popup` · `#office-popup` · `#streamline-templates-extended` · `#recipe-1-room-popup` · `#recipe-2-hbs` · `#recipe-3-media-player` · `#recipe-4-climate` · `#recipe-5-chip-bar` · `#recipe-6-streamline`
+`#security-popup` · `#energy-view` · `#vacuum-popup` · `#presence-panel` · `#bathroom-popup` · `#garage-popup` · `#office-popup` · `#streamline-templates-extended` · `#recipe-0-scaffold` · `#recipe-1-room-popup` · `#recipe-2-hbs` · `#recipe-3-media-player` · `#recipe-4-climate` · `#recipe-5-chip-bar` · `#recipe-6-streamline`
 
 **recipes-5view.md** — 5-view scaffold + per-view card YAML:
 `#recipe-7-5view-scaffold` · `#recipe-8-overview` · `#recipe-9-rooms` · `#recipe-10-scenes` · `#recipe-11-activity` · `#recipe-12-settings` · `#recipe-13-energy-ext` · `#recipe-14-music-ext`
@@ -537,8 +537,9 @@ Variables live in the theme — never override with hardcoded values:
 > Full structure diagram + column_span table: `dashboard-system.md#sections-anatomy`
 
 Key rules:
-- Pop-ups → top-level `cards:` entries, before `sections:` block — never inside sections
-- HBS → last top-level `cards:` entry — never inside sections
+- Pop-ups → in the **last section** (`type: grid`); each takes no grid space
+- HBS → last card of that section
+- View-level `cards:` are never rendered in a sections view outside edit mode
 - `section type: grid` always for Bubble Card content
 - `column_span` on the section, not the card
 
@@ -895,133 +896,19 @@ Remind user to clear browser cache after adding new templates.
 ## §7 Recipes
 
 > **Core recipes (1–6):** `recipes-extended.md` · **5-view recipes (7–14):** `recipes-5view.md`
-> — Recipe 0 (scaffold) is below. Recipes 1–6 are in `recipes-extended.md#recipe-1-room-popup` through `#recipe-6-streamline`. Recipes 7–14 are in `recipes-5view.md`.
+> — Recipe 0 (scaffold): `recipes-extended.md#recipe-0-scaffold`. Recipes 1–6 are in `recipes-extended.md#recipe-1-room-popup` through `#recipe-6-streamline`. Recipes 7–14 are in `recipes-5view.md`.
 > — Room pop-up patterns (security, energy, vacuum, presence, bathroom, garage) are in `recipes-extended.md`.
 
 Recipe 0 is the outer view wrapper — always start here for a full dashboard.
 All YAML uses the Casa5HeyneV2 var() chain — no hardcoded colours.
 Replace placeholder entity IDs (e.g. `light.living_room`) with real entities.
 
-### Recipe 0 — Complete single-view dashboard scaffold
+### Recipe 0 — single-view scaffold
 
-The outer wrapper every dashboard needs. Pop-ups go in `cards:` at the view
-level. HBS footer is always the last card. Sections contain all other cards.
+`recipes-extended.md#recipe-0-scaffold`. Pop-ups and the HBS sit **inside the
+last section**; the visible grid is the sections before it.
 
-```yaml
-# Dashboard title matches the theme name — set in HA dashboard settings
-views:
-  - title: Home
-    path: home
-    type: sections
-    max_columns: 3          # 3 = works on tablet + desktop, wraps on mobile
-    sections:
-
-        # Section 1 — full-width header row (chip bar)
-        - type: grid
-          column_span: 3          # span all 3 columns = full width
-          cards:
-            - type: custom:bubble-card
-              card_type: sub-buttons
-              hide_main_background: true
-              sub_button:
-                bottom:
-                  - name: Chips
-                    buttons_layout: inline
-                    justify_content: flex-start
-                    group:
-                      - entity: sensor.living_room_temperature
-                        show_state: true
-                        show_icon: true
-                        fill_width: false
-                        show_background: true
-
-        # Section 2 — room control buttons
-        - type: grid
-          column_span: 2
-          cards:
-            - type: custom:bubble-card
-              card_type: button
-              button_type: name
-              name: Living Room
-              icon: mdi:sofa
-              entity: light.living_room_group
-              card_layout: large
-              button_action:
-                tap_action:
-                  action: navigate
-                  navigation_path: '#living-room'
-
-            - type: custom:bubble-card
-              card_type: button
-              button_type: name
-              name: Kitchen
-              icon: mdi:chef-hat
-              entity: light.kitchen_group
-              card_layout: large
-              button_action:
-                tap_action:
-                  action: navigate
-                  navigation_path: '#kitchen'
-
-        # Section 3 — secondary info (1 column)
-        - type: grid
-          column_span: 1
-          cards:
-            - type: custom:bubble-card
-              card_type: climate
-              entity: climate.living_room
-              name: Climate
-              card_layout: large
-
-    cards:
-
-      # ── Pop-ups (always top-level, before sections) ──────
-      # REPLACE: update hash, name, icon, entity to match your rooms
-      - type: custom:bubble-card
-        card_type: pop-up
-        hash: '#living-room'         # REPLACE: '#your-room-name'
-        name: Living Room            # REPLACE: your room name
-        icon: mdi:sofa               # REPLACE: your room icon
-        width_desktop: "560px"
-        with_bottom_offset: true
-        cards:
-          # pop-up content cards here (see Recipe 1)
-
-      - type: custom:bubble-card
-        card_type: pop-up
-        hash: '#kitchen'             # REPLACE
-        name: Kitchen                # REPLACE
-        icon: mdi:chef-hat           # REPLACE
-        width_desktop: "560px"
-        with_bottom_offset: true
-        cards:
-          # pop-up content cards here
-
-      # ── Sections (the visible card grid) ─────────────────
-      # ── HBS Footer (always last card in view) ──────────────
-      - type: custom:bubble-card
-        card_type: horizontal-buttons-stack
-        auto_order: true
-        highlight_current_view: true
-        is_sidebar_hidden: true
-        1_name: Living Room
-        1_icon: mdi:sofa
-        1_link: '#living-room'
-        1_entity: light.living_room_group
-        1_pir_sensor: binary_sensor.living_room_motion
-        2_name: Kitchen
-        2_icon: mdi:chef-hat
-        2_link: '#kitchen'
-        2_entity: light.kitchen_group
-        2_pir_sensor: binary_sensor.kitchen_motion
-```
-
-**column_span rules:**
-- `column_span: 3` on a `max_columns: 3` view = full width
-- `column_span: 2` = two-thirds width (desktop), full width (mobile auto-wrap)
-- `column_span: 1` = one-third width (desktop), full width (mobile)
-- Pop-ups do NOT go inside `sections:` — they are top-level `cards:` before the sections block
-- HBS does NOT go inside `sections:` — it is a top-level `cards:` entry after sections
+---
 
 ## §8 Pitfalls & Pre-Output Checklist
 
@@ -1051,14 +938,14 @@ views:
 
 **Dashboard structure (sections view)**
 - [ ] View type is `sections`, not `masonry`
-- [ ] Pop-ups are top-level `cards:` entries — NOT inside `sections:` block
-- [ ] HBS footer is the LAST top-level `cards:` entry — NOT inside `sections:`
+- [ ] Pop-ups and HBS are inside the last section — NOT in view-level `cards:`
+- [ ] HBS is the last card of that section
 - [ ] `column_span` set correctly on sections (max_columns value = full width)
 - [ ] `section type: grid` used for all sections containing Bubble Cards
 
 **Pop-ups**
-- [ ] Pop-up is a standalone top-level card with `cards:` block (v3.2+)
-- [ ] Pop-up is NOT inside a `horizontal-stack`, `vertical-stack`, or `sections:`
+- [ ] Pop-up is standalone: `cards:` is a **list** (`cards: []` at minimum — a bare `cards:` is `null` = legacy)
+- [ ] Pop-up is NOT inside a `horizontal-stack` or another pop-up
 - [ ] `with_bottom_offset: true` set when HBS footer is present
 - [ ] Hash is lowercase, hyphenated, e.g. `'#living-room'`
 - [ ] Extended recipe consulted for security / energy / vacuum / bathroom / garage rooms

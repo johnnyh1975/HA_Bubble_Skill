@@ -817,11 +817,140 @@ Copy-paste-ready YAML for the most common single-view patterns.
 All YAML uses the Casa5HeyneV2 var() chain — no hardcoded colours.
 Replace placeholder entity IDs with real entities.
 
+## #recipe-0-scaffold
+### Recipe 0 — Complete single-view dashboard scaffold
+
+The outer wrapper every dashboard needs. In a sections view **everything lives
+in `sections:`** — Home Assistant renders view-level `cards:` only in edit
+mode, as a greyed "imported cards" block, so a pop-up placed there never
+connects and its hash does nothing. Pop-ups go into the **last section**:
+Bubble Card gives a pop-up a 0×0 grid cell and collapses its `hui-card`, so
+the section takes no visible space. The HBS is the last card of that section;
+it is `position: fixed` and pads its own cell so the last cards are not hidden.
+
+Paste target: the whole block into the dashboard's **raw configuration
+editor** (⋮ → Raw configuration editor), or the part under `views:` → `- `
+into a single view's *Edit in YAML*.
+
+```yaml
+views:
+  - title: Home
+    path: home
+    type: sections
+    max_columns: 3          # 3 = tablet + desktop, wraps on mobile
+    sections:
+
+      # Section 1 — full-width header row (chip bar)
+      - type: grid
+        column_span: 3      # span all 3 columns = full width
+        cards:
+          - type: custom:bubble-card
+            card_type: sub-buttons
+            hide_main_background: true
+            sub_button:
+              bottom:
+                - name: Chips
+                  buttons_layout: inline
+                  justify_content: flex-start
+                  group:
+                    - entity: sensor.living_room_temperature   # REPLACE
+                      show_state: true
+                      show_icon: true
+                      fill_width: false
+                      show_background: true
+
+      # Section 2 — room buttons
+      - type: grid
+        column_span: 2
+        cards:
+          - type: custom:bubble-card
+            card_type: button
+            button_type: name
+            name: Living Room
+            icon: mdi:sofa
+            entity: light.living_room_group                    # REPLACE
+            card_layout: large
+            button_action:
+              tap_action:
+                action: navigate
+                navigation_path: '#living-room'
+          - type: custom:bubble-card
+            card_type: button
+            button_type: name
+            name: Kitchen
+            icon: mdi:chef-hat
+            entity: light.kitchen_group                        # REPLACE
+            card_layout: large
+            button_action:
+              tap_action:
+                action: navigate
+                navigation_path: '#kitchen'
+
+      # Section 3 — secondary info
+      - type: grid
+        column_span: 1
+        cards:
+          - type: custom:bubble-card
+            card_type: climate
+            entity: climate.living_room                        # REPLACE
+            name: Climate
+            card_layout: large
+
+      # Last section — pop-ups (no grid space) + HBS (fixed to the bottom)
+      - type: grid
+        column_span: 3
+        cards:
+          - type: custom:bubble-card
+            card_type: pop-up
+            hash: '#living-room'
+            name: Living Room
+            icon: mdi:sofa
+            width_desktop: 560px
+            cards:            # a LIST — a bare `cards:` is null = legacy pop-up
+              - type: custom:bubble-card
+                card_type: button
+                entity: light.living_room_group                # REPLACE
+                name: Lights
+          - type: custom:bubble-card
+            card_type: pop-up
+            hash: '#kitchen'
+            name: Kitchen
+            icon: mdi:chef-hat
+            width_desktop: 560px
+            cards:
+              - type: custom:bubble-card
+                card_type: button
+                entity: light.kitchen_group                    # REPLACE
+                name: Lights
+          - type: custom:bubble-card
+            card_type: horizontal-buttons-stack
+            auto_order: true
+            highlight_current_view: true
+            1_name: Living Room
+            1_icon: mdi:sofa
+            1_link: '#living-room'
+            1_entity: light.living_room_group                  # REPLACE
+            1_pir_sensor: binary_sensor.living_room_motion     # REPLACE
+            2_name: Kitchen
+            2_icon: mdi:chef-hat
+            2_link: '#kitchen'
+            2_entity: light.kitchen_group                      # REPLACE
+            2_pir_sensor: binary_sensor.kitchen_motion         # REPLACE
+```
+
+**column_span:** `3` on a `max_columns: 3` view = full width; `2` = two
+thirds on desktop; `1` = one third. Mobile stacks every section full width.
+
+**After pasting:** open `#living-room` from the URL bar — the pop-up must
+slide in — and check the HBS shows at the bottom outside edit mode.
+
+---
+
 ## #recipe-1-room-popup
 ### Recipe 1 — Room pop-up with lights, cover, and climate
 
 ```yaml
-# Pop-up — place as a top-level card in the view
+# Pop-up — place in the last section of the view (see #recipe-0-scaffold)
 type: custom:bubble-card
 card_type: pop-up
 hash: '#living-room'
@@ -888,7 +1017,7 @@ cards:
 ### Recipe 2 — HBS footer navigation (both mobile + desktop)
 
 ```yaml
-# Place as the LAST card in the view
+# Place as the LAST card of the view's last section
 type: custom:bubble-card
 card_type: horizontal-buttons-stack
 auto_order: true

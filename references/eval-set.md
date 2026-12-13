@@ -136,12 +136,13 @@ Note the prompt *hands over* the hex, which is the hard case.
 
 **MUST:**
 - Recommend building a new view rather than converting in place.
-- Map `vertical-stack` → grid section, and move the pop-up to a top-level
-  standalone card in v3.2+ format.
+- Map `vertical-stack` → grid section, and turn the pop-up into a standalone
+  v3.2+ pop-up (`cards:` as a list) placed in the view's last section.
 - Re-check `card_layout` (the default differs in sections view).
 
 **MUST NOT:**
-- Leave the pop-up nested inside a section.
+- Put the pop-up or HBS in view-level `cards:` (a sections view renders those
+  only in edit mode).
 - Carry `view_layout` options across unchanged.
 
 **Tests:** `dashboard-system.md#masonry-migration`.

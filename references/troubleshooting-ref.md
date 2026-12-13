@@ -74,7 +74,7 @@ resources.
 |---------|-------|-----|
 | Button does nothing | `navigation_path` hash doesn't match pop-up `hash` | Hash must be identical including `#` prefix: `'#living-room'` on both the button and the pop-up |
 | Pop-up hash mismatch | Case difference | Hashes are case-sensitive. Use lowercase-hyphenated: `'#living-room'` not `'#Living-Room'` |
-| Navigates to a different view instead of opening pop-up | Pop-up not a top-level card in the current view | Pop-ups must be in `cards:` at the view level, not inside `sections:` or any stack |
+| Button does nothing / navigates instead of opening the pop-up, in a sections view | Pop-up sits in view-level `cards:` — HA renders those only in edit mode, so the pop-up never registers its hash | Move the pop-up into a section — by convention the last one (`recipes-extended.md#recipe-0-scaffold`). It takes no grid space there |
 | Pop-up flickers and closes immediately | `close_by_clicking_outside: true` combined with tap_action on the triggering button | Set `close_by_clicking_outside: false` on the pop-up, or restructure the trigger |
 | Pop-up opens but is empty | `cards:` block missing or indented wrong | v3.2+ pop-ups require a `cards:` key — verify YAML indentation |
 | Pop-up content cut off at bottom | `with_bottom_offset` not set | Add `with_bottom_offset: true` when HBS footer is present |
@@ -155,7 +155,7 @@ resources.
 |-------------|-----------|---------------|
 | Pre-v3.0 → v3.0+ | Module system changed | Old per-card CSS modules need converting to new YAML file format in `/config/bubble_card/modules/` |
 | Pre-v3.1 → v3.1+ | `subButtonIcon[N]` index order | Bottom sub-buttons now indexed first. Recount all JS template sub-button references. |
-| Pre-v3.2 → v3.2+ | Pop-up format completely changed | Pop-ups must be standalone top-level cards with `cards:` block. The UI shows a migration prompt — use it, then review generated YAML. |
+| Pre-v3.2 → v3.2+ | Pop-up format completely changed | Pop-ups must be standalone cards whose `cards:` is a **list** (Bubble Card's own test). The UI shows a migration prompt — use it, then review generated YAML. |
 | Pre-v3.2 → v3.2+ | `bubble-pop-up-fix.js` removed | Remove any reference to this script from resources. |
 | Pre-v3.2 → v3.2+ | Pop-up modes added | Existing pop-ups get `popup_mode: default` automatically. Optionally migrate to `fit-content` or `centered` where appropriate. |
 | The pop-up migration prompt appeared once and is now gone, with pop-ups still unmigrated | The notice is one-shot: Bubble Card records the dismissal in `localStorage` and never shows it again. Migration is still available by editing the legacy pop-up card in the dashboard editor. Clearing site data for the HA origin brings the notice back. |
@@ -169,7 +169,7 @@ resources.
 **Migration checklist for v3.2+ upgrade:**
 - [ ] Run the in-UI migration (Dashboard → edit → HA prompts to migrate pop-ups)
 - [ ] Remove `bubble-pop-up-fix.js` from resources if present
-- [ ] Verify all pop-ups are now standalone top-level cards with `cards:` block
+- [ ] Verify every pop-up is standalone (`cards:` is a list) and sits inside a section
 - [ ] Check `subButtonIcon[N]` references if using JS templates with sub-buttons
 - [ ] Clear browser cache after migration
 
@@ -181,7 +181,7 @@ resources.
 
 | Cause | Fix |
 |-------|-----|
-| A `card_type: pop-up` was added directly inside another pop-up's `cards:` block | Always unsupported, at every version. Move the inner pop-up out to be its own top-level card, and `navigate` to it (e.g. `tap_action: navigate, navigation_path: "#inner-hash"`) instead of nesting it. |
+| A `card_type: pop-up` was added directly inside another pop-up's `cards:` block | Always unsupported, at every version. Move the inner pop-up out to be its own card in a section, and `navigate` to it (e.g. `tap_action: navigate, navigation_path: "#inner-hash"`) instead of nesting it. |
 | A card renders as a red box saying "Custom element doesn't exist: mini-graph-card" / "…: statistics-graph-chart-card" | The graph card is a separate Marketplace/HACS install. Install it and hard-refresh, or replace it with the native `history-graph` / `statistics-graph` card — same data, less styling. See `graphs-ref.md#graph-decision`. |
 | Advanced History panel shows "Install using HACS" instead of a graph | The panel renders through Statistics Graph Chart Card and needs it at **v3.32+** (v4.02+ for multiple panels). Install or update the card, then hit Retry. |
 | A long time range in a graph comes back empty | The entities have no long-term statistics, which requires `state_class` on the sensor. No card option fixes this — it is a sensor definition change, so hand off to ha-yaml. Short ranges still work because they read raw recorder history. |
@@ -229,9 +229,9 @@ Never generate YAML with a `pop-up` card inside another `pop-up`'s `cards:` arra
 | Symptom | Cause | Fix |
 |---------|-------|-----|
 | All cards stacking in one column | `max_columns` not set or set to 1 | Set `max_columns: 3` for "both equally" layouts |
-| Pop-up not found / won't open | Pop-up placed inside `sections:` block | Pop-ups must be top-level `cards:` entries, not inside any section |
+| Pop-up not found / won't open | Pop-up placed in view-level `cards:` instead of a section | In a sections view, view-level `cards:` are rendered only in edit mode. Move pop-ups into the last section |
 | Card not spanning full width | `column_span` not set on section | Add `column_span: 3` (or `max_columns` value) to the section containing the card |
-| HBS footer inside a section | HBS placed inside `sections:` | HBS must be a top-level `cards:` entry after the `sections:` block |
+| HBS missing outside edit mode | HBS placed in view-level `cards:` | Make it the last card of the last section — it is `position: fixed`, so its place in the grid does not move it |
 | Unexpected gaps in grid | Empty sections or mismatched column spans | All column spans across a row should sum to `max_columns` |
 | Section row gaps larger than expected after HA update | HA 2026.4 increased the default `ha-view-sections-row-gap` value | Add to your theme: `ha-view-sections-row-gap: "4px"` or set per-view in raw config under `theme_options:` |
 
@@ -380,4 +380,4 @@ sub_button:
 | Multiple pop-ups open simultaneously | `close_by_clicking_outside: false` on all + navigation buttons | Ensure each pop-up's close button is visible, or add `auto_close: 30000` |
 | Second pop-up requires two taps to open | v3.2.x behaviour change — navigating to a new hash closes the current pop-up first | Expected. Add a dedicated "go to X" button inside each pop-up that closes the current one and opens the next: use `navigation_path` to the new hash. Users need one more tap; design the navigation flow around this. |
 | Cards inside pop-up have clipped corners or shadows | Global card-mod rule with `overflow: hidden` conflicts with pop-up container | See `troubleshooting-ref.md#cardmod-overflow-clipping` |
-| Pop-up not visible at all after navigating to hash | Pop-up card not a top-level view card | Pop-ups must be in `cards:` at the view root — not inside `sections:`, not inside any stack. See Iron Law: PLACEMENT. |
+| Pop-up not visible at all after navigating to hash | Pop-up in view-level `cards:` of a sections view (not rendered outside edit mode), or not in the current view | Put it inside a section of the view you navigate from — not in view-level `cards:`, not inside another pop-up. See Iron Law: PLACEMENT. |
