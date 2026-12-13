@@ -120,6 +120,13 @@ Identify output type
   ├── Sidebar Card     → sidebar-ref.md#known-issues + #combined-example
   ├── Streamline       → ask UI-mode or YAML-mode first, then streamline-ref.md
   ├── Room pop-up      → check recipes-extended.md for matching room type
+  ├── Style / customise
+  │    a card           → bubble-card-ref.md#css-variables, then #css-selectors
+  │                      or #js-templates — Iron Law: theme variables only
+  ├── Tap / hold / double-tap,
+  │    call a service   → bubble-card-ref.md#actions
+  ├── Mushroom card     → mushroom-theme-ref.md#mushroom-cards-overview
+  │                      (chips → #chip-card, templated → #mushroom-template-card)
   ├── Native tile / heading / area
   │    card in a Bubble layout?    → dashboard-system.md#native-interop
   └── Full dashboard   → §2#full-dashboard-workflow (classify first, then generate)
@@ -148,6 +155,9 @@ Signals from the scan unresolved? → resolve before delivering, not after
 | Layout wrong | `#sections-layout-issues` |
 | Font not loading | `typography-ref.md#font-troubleshooting` |
 | Nested pop-up warning / pop-up-in-pop-up | `#nested-popup-warning` |
+| Sub-buttons missing | `#sub-buttons-not-showing` |
+| State stale / not updating | `#card-state-stale` |
+| Pop-up behind other elements | `#popup-z-index` |
 | Unknown | `#general-diagnostic-checklist` |
 
 ---
@@ -399,7 +409,7 @@ Pop-ups are the primary progressive disclosure mechanism — group all room cont
 - Default desktop width: `560px`
 - `popup_mode: fit-content` for simple single-entity pop-ups
 - `popup_mode: centered` for cameras or complex layouts
-- Always `with_bottom_offset: true` when HBS footer is present
+- `with_bottom_offset: true` when an HBS is present **and** the pop-up is `fit-content`, `adaptive-dialog` or `popup_style: home-assistant` — other modes ignore it
 - `popup_style: home-assistant` (v3.4.0+) when the user wants it to feel like
   HA's own more-info dialog. With that style the mode only sets the sheet
   height — `default` is full height, `adaptive-dialog` follows the content, and
@@ -439,7 +449,7 @@ Variables live in the theme — never override with hardcoded values:
 - On → `state-active-color` (→ `accent-color`)
 - Off → `state-inactive-color` (8% black / 10% white)
 - Unavailable → icon dims to `disabled-text-color` — show dimmed, never hide
-- RGB sliders → `--bubble-range-fill` tracks light colour — do not override with static colour
+- RGB sliders → the fill (class `.bubble-range-fill`) tracks the light via `--bubble-light-color`; `--bubble-slider-fill-color` overrides it — never set that to a static colour
 
 ---
 
@@ -753,7 +763,7 @@ belongs on the card body itself.
 2. Start with a `separator` card as the first content item
 3. Group controls by device type within the pop-up using separators
 4. Max ~8–10 cards inside a pop-up before considering a sub-view instead
-5. Set `with_bottom_offset: true` whenever an HBS footer is present
+5. `with_bottom_offset` — only where it is read (see the pop-up mode bullets above)
 6. Use `width_desktop: "560px"` as the default — override only for camera/map
 
 ### Modules vs styles:
@@ -860,7 +870,7 @@ last section**; the visible grid is the sections before it.
 **Pop-ups**
 - [ ] Pop-up is standalone: `cards:` is a **list** (`cards: []` at minimum — a bare `cards:` is `null` = legacy)
 - [ ] Pop-up is NOT inside a `horizontal-stack` or another pop-up
-- [ ] `with_bottom_offset: true` set when HBS footer is present
+- [ ] `with_bottom_offset: true` on `fit-content` / `adaptive-dialog` / HA-style pop-ups when an HBS is present
 - [ ] Hash is lowercase, hyphenated, e.g. `'#living-room'`
 - [ ] Extended recipe consulted for security / energy / vacuum / bathroom / garage rooms
 

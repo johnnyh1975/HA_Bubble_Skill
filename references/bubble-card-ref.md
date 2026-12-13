@@ -666,7 +666,7 @@ Bottom sub-buttons are indexed first, then main sub-buttons.
 | `show_icon` | boolean | Show icon |
 | `show_attribute` | boolean | Show attribute value |
 | `attribute` | string | Attribute to display |
-| `select_attribute` | string | Opens a dropdown for this list. **Only the fourteen names in `#select-attribute` work** — any other attribute renders an empty dropdown that does nothing, with no error. |
+| `select_attribute` | string | Opens a dropdown for this list. **Only the fourteen names in `#select-attribute` work** — a single-value attribute (`percentage`, `mode`) renders an **empty** dropdown; any other **list** attribute shows its options, but choosing one calls no service (`callSelectService` maps only the fourteen). No error either way. |
 | `fill_width` | boolean | Fill available width (default true for bottom) |
 | `width` | string/number | Custom width (px for main, % for bottom) |
 | `custom_height` | number | Custom height in pixels |

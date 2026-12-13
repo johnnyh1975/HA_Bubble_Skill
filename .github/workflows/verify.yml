@@ -68,7 +68,9 @@ jobs:
         run: |
           python3 scripts/token_budget.py --json > head.json
           git worktree add /tmp/base "${{ github.event.pull_request.base.sha }}"
-          if [ -f /tmp/base/token_budget.py ]; then
+          # The script lives in scripts/ — testing the repo root always fell
+          # through to the zero baseline, so every PR reported a delta vs 0.
+          if [ -f /tmp/base/scripts/token_budget.py ]; then
             (cd /tmp/base && python3 scripts/token_budget.py --json) > base.json
           else
             echo '{"now":{"skill_md":0,"runtime_total":0}}' > base.json

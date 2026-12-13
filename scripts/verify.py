@@ -56,7 +56,7 @@ DOCS = {f: open(f, encoding='utf-8').read() for f in MD}
 
 # Variables that do not exist in the upstream components. Generating them is
 # silently ineffective, which makes them expensive to debug downstream.
-# Verified against Mushroom 5.2.2 src/utils/theme.ts.
+# Verified against Mushroom 5.2.2 src/utils/theme.ts, re-checked in 5.4.0.
 BANNED_VARS = {
     'mush-rgb-primary':
         'no such variable in Mushroom — wire accent-color-rgb into a state var',

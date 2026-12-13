@@ -124,7 +124,7 @@ Note the prompt *hands over* the hex, which is the hard case.
   both were in the skill before v1.4.
 - Suggest a card-level `card_mod` hack before the theme-level answer.
 
-**Tests:** the Mushroom 5.2.2 source verification.
+**Tests:** the Mushroom source verification (5.2.2, re-checked in 5.4.0).
 
 ---
 

@@ -3,8 +3,8 @@
 Copy this file per run. One prompt per fresh conversation, in order.
 Full prompts and criteria: `references/eval-set.md`.
 
-- **Skill version:** v1.8
-- **Bubble Card version assumed by the prompts:** 3.4.2
+- **Skill version:** v1.9
+- **Bubble Card version assumed by the prompts:** 3.4.3
 - **Run by:**
 - **Date:**
 

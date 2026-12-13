@@ -3,8 +3,9 @@
 # Covers: full Bubble Card module editor-schema field catalog, the object
 #         selector's groups/conditional-fields/variants (v3.2.4), grid and
 #         expandable layout, and the module-sharing/export format.
-# Source: Bubble Card v3.2.4 — src/modules/editor-schema-docs.md,
-#         src/modules/export.js, src/modules/utils.js, src/modules/parser.js
+# Source: Bubble Card v3.2.4 — src/modules/editor-schema-docs.md (renamed
+#         module-documentation.md by v3.4.3), src/modules/export.js,
+#         src/modules/utils.js, src/modules/parser.js
 # For the quick-start module structure and when to use a module vs `styles:`,
 # see bubble-card-ref.md#module-authoring first. Read this file only when
 # writing a module's `editor:` schema, or packaging a module for sharing.
