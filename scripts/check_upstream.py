@@ -12,7 +12,7 @@ Usage:
     python3 check_upstream.py --json     # machine-readable, for CI
 
 Exit codes:
-    0  every pin current (or only unpinnable components drifted)
+    0  every pin current
     1  at least one pin is behind upstream
     2  could not reach the GitHub API
 
@@ -31,25 +31,15 @@ ROOT = Path(__file__).resolve().parent.parent   # skill root, one level up
 
 # metadata key in SKILL.md  ->  (owner/repo, human name)
 COMPONENTS = {
-    "bubble_card":      ("Clooos/Bubble-Card",                     "Bubble Card"),
-    "streamline_card":  ("brunosabot/streamline-card",             "Streamline Card"),
-    "sidebar_card":     ("DBuit/sidebar-card",                     "Sidebar Card"),
-    "mushroom":         ("piitaya/lovelace-mushroom",              "Mushroom"),
-    "advanced_history": ("andyblac/Advanced-History-Integration",  "Advanced History"),
-}
-
-# Tracked but not pinned to a comparable version string.
-UNPINNABLE = {
-    # The bundle is minified, so the source cannot be reviewed — but the version
-    # string survives in the string table, so the pin is a real version and the
-    # manual check is one grep. Kept out of COMPONENTS only because the repo's
-    # release-tag format is unverified, not because the version is unknowable.
-    "sgcc": ("cataseven/Statistics-Graph-Chart-Card",
-             "Statistics Graph Chart Card",
-             "minified bundle — check with: "
-             "grep -o \"'4\\.[0-9][0-9]'\" statistics-graph-chart-card.js"),
-    "bubble_card_tools": ("Clooos/Bubble-Card", "Bubble Card Tools",
-                          "ships inside the Bubble Card repo"),
+    "bubble_card":       ("Clooos/Bubble-Card",                     "Bubble Card"),
+    "bubble_card_tools": ("Clooos/Bubble-Card-Tools",               "Bubble Card Tools"),
+    "streamline_card":   ("brunosabot/streamline-card",             "Streamline Card"),
+    "sidebar_card":      ("DBuit/sidebar-card",                     "Sidebar Card"),
+    "mushroom":          ("piitaya/lovelace-mushroom",              "Mushroom"),
+    "advanced_history":  ("andyblac/Advanced-History-Integration",  "Advanced History"),
+    # SGCC moved from v4.xx to calendar tags (v2026.12.1) and has shipped
+    # readable source since then, so it is pinned like everything else.
+    "sgcc":              ("cataseven/Statistics-Graph-Chart-Card",  "Statistics Graph Chart Card"),
 }
 
 
@@ -67,32 +57,58 @@ def read_pins():
     return pins
 
 
+def version_key(tag):
+    """Sortable key for a release tag: v4.09 < v2026.12.2, 0.1.9.9 < 0.2.0.
+    Pre-releases (anything after the numeric part, e.g. -beta.3) sort below
+    the release they precede and are never reported as 'latest'."""
+    v = normalise(tag)
+    m = re.match(r"(\d+(?:\.\d+)*)(.*)$", v)
+    if not m:
+        return None
+    nums = tuple(int(x) for x in m.group(1).split("."))
+    return nums, m.group(2) == ""
+
+
+def _get(url, headers):
+    req = urllib.request.Request(url, headers=headers)
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return json.load(r)
+
+
 def latest_release(repo):
-    """Newest release tag, falling back to the newest tag for repos that
-    publish tags without GitHub Releases."""
+    """Highest stable version among the latest GitHub Release and the repo's
+    tags. Neither source alone is enough: some repos tag without publishing
+    Releases, and the tags endpoint is not sorted by version — after SGCC's
+    switch to calendar tags, the first tag returned could be v4.09."""
     headers = {"Accept": "application/vnd.github+json",
                "User-Agent": "ha-bubble-skill-upstream-check"}
     token = os.environ.get("GITHUB_TOKEN")
     if token:
         headers["Authorization"] = f"Bearer {token}"
 
+    candidates = {}   # tag -> release date ("" when only a tag)
     for url in (f"https://api.github.com/repos/{repo}/releases/latest",
-                f"https://api.github.com/repos/{repo}/tags?per_page=1"):
+                f"https://api.github.com/repos/{repo}/tags?per_page=100"):
         try:
-            req = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(req, timeout=20) as r:
-                data = json.load(r)
-            if isinstance(data, dict) and data.get("tag_name"):
-                return data["tag_name"], data.get("published_at", "")[:10]
-            if isinstance(data, list) and data:
-                return data[0].get("name", ""), ""
+            data = _get(url, headers)
         except urllib.error.HTTPError as e:
             if e.code in (403, 429):
                 raise RuntimeError("GitHub API rate limit — set GITHUB_TOKEN")
             continue
         except Exception:
             continue
-    return None, ""
+        if isinstance(data, dict) and data.get("tag_name"):
+            candidates[data["tag_name"]] = (data.get("published_at") or "")[:10]
+        elif isinstance(data, list):
+            for t in data:
+                candidates.setdefault(t.get("name", ""), "")
+
+    stable = [(version_key(t), t) for t in candidates if version_key(t)]
+    stable = [(k, t) for k, t in stable if k[1]]
+    if not stable:
+        return None, ""
+    best = max(stable)[1]
+    return best, candidates[best]
 
 
 def normalise(v):
@@ -121,9 +137,6 @@ def main():
         if status == "BEHIND":
             behind.append((label, pinned, normalise(latest), date))
         rows.append((label, pinned, normalise(latest) + (f" ({date})" if date else ""), status))
-
-    for key, (_repo, label, note) in UNPINNABLE.items():
-        rows.append((label, pins.get(key, "—"), "manual", note))
 
     if as_json:
         print(json.dumps({
