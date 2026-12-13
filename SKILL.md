@@ -12,7 +12,7 @@ metadata:
   bubble_card: "3.4.3"
   streamline_card: "0.2.2"
   sidebar_card: "0.1.9.9"
-  bubble_card_tools: "1.0.2"   # confirmed current — checked 2026-07-03
+  bubble_card_tools: "1.1.1"   # own repo: Clooos/Bubble-Card-Tools
   ha_minimum: "2024.3.0"
   ha_checked: "2026.10"       # guidance verified against HA release notes
   mushroom: "5.4.0"           # verified against Mushroom source
@@ -279,8 +279,10 @@ bubble-card-ref.md#module-authoring first for the module's top-level structure
    `translations/` folder. Delete the old folder, and if you want a localised
    editor, copy `bubble-card-<lang>.json` from `dist/` next to `bubble-card.js`.
    HACS users need do nothing — the resource path is fixed on update.
-2. Install **Bubble Card Tools** via HACS → Integrations. Restart HA. Add the
-   integration: Settings → Devices & Services → Add Integration → "Bubble Card Tools".
+2. Install **Bubble Card Tools** via HACS → Integrations — it is in the HACS
+   default catalogue now; older guides that say to add it as a custom repository
+   are out of date. Restart HA. Add the integration: Settings → Devices &
+   Services → Add Integration → "Bubble Card Tools".
    This creates `/config/bubble_card/modules/` for module YAML files.
 3. Install **Streamline Card** via HACS → Frontend. After install, copy the example
    template file:
@@ -316,7 +318,9 @@ bubble-card-ref.md#module-authoring first for the module's top-level structure
 
 Bubble Card Tools enables the Module Editor and Module Store in the Bubble Card UI
 editor. Without it, Bubble Card still works fully — you just cannot install or create
-modules through the UI. Modules can be written manually as YAML and placed in
+modules through the UI. Module Store descriptions are machine-translated: the
+browser's built-in translator first, then (BCT 1.1+) a server-side relay with a
+disk cache shared by every browser, then a public translation endpoint. Modules can be written manually as YAML and placed in
 `/config/bubble_card/modules/` if the integration is installed.
 
 ### What Streamline Card does not support
