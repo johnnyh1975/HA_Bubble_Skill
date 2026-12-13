@@ -15,7 +15,7 @@ metadata:
   bubble_card_tools: "1.0.2"   # confirmed current — checked 2026-07-03
   ha_minimum: "2024.3.0"
   ha_checked: "2026.10"       # guidance verified against HA release notes
-  mushroom: "5.2.2"           # verified against Mushroom source
+  mushroom: "5.4.0"           # verified against Mushroom source
   sgcc: "4.08"                # README-documented — minified bundle, version string readable
   advanced_history: "2.0.1"
 ---
@@ -217,7 +217,7 @@ bubble-card-ref.md#module-authoring first for the module's top-level structure
 `#two-modes`★ · `#casa5-profile` · `#wcag-checks` · `#harmony-rules` · `#bring-your-own-accent` · `#advisory-conversation-flow` · `#accent-swap-recipes` · `#full-palette-recipes` · `#full-palette-recipes-dark`
 
 **mushroom-theme-ref.md** — Mushroom Cards theming:
-`#mushroom-cards-overview` · `#architecture`★ · `#ha-bridge` · `#state-mapping` · `#colour-palette` · `#structure-vars` · `#integration-block` · `#palette-swap-impact` · `#card-override-limits` · `#accent-colour-for-switches` · `#chip-card` · `#template-chip`
+`#mushroom-cards-overview` · `#architecture`★ · `#ha-bridge` · `#state-mapping` · `#colour-palette` · `#structure-vars` · `#integration-block` · `#palette-swap-impact` · `#card-override-limits` · `#accent-colour-for-switches` · `#chip-card` · `#template-chip` · `#mushroom-template-card`
 
 **theme/Casa5HeyneV2.yaml** — base for all theme generation. Never reconstruct from scratch.
 

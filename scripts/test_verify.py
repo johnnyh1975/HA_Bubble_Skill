@@ -95,8 +95,8 @@ def _(tree):
 @case("stale duplicated metadata comment", "frontmatter")
 def _(tree):
     edit(tree, "SKILL.md",
-         '  mushroom: "5.2.2"           # verified against Mushroom source',
-         '  mushroom: "5.2.2"   # verified   # stale claim from an old edit')
+         '  mushroom: "5.4.0"           # verified against Mushroom source',
+         '  mushroom: "5.4.0"   # verified   # stale claim from an old edit')
 
 
 @case("SKILL.md name not kebab-case", "skill-spec")
