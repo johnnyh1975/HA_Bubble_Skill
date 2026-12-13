@@ -293,8 +293,8 @@ controls (room buttons, switches) appear alongside history graphs or config card
 Flag as **Significant** when the audited YAML references a `custom:` element
 that is not part of this skill's declared stack (Bubble Card, Streamline,
 Sidebar, Mushroom, mini-graph-card, statistics-graph-chart-card). The dashboard works on the author's
-machine and breaks on anyone else's — including their own, after a HACS
-cleanup. List the elements found and note that each needs a HACS install.
+machine and breaks on anyone else's — including their own, after a store
+cleanup. List the elements found and note that each needs a Marketplace (or HACS) install.
 
 ### Graph-density advisory
 

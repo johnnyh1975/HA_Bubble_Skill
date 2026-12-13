@@ -173,14 +173,14 @@ For claude.ai Projects or any setup where you upload files as project knowledge:
 
 ## Required HA components
 
-All via [HACS](https://hacs.xyz):
+Install from **Settings → Marketplace** (HA 2026.11+, where HACS is built in) or [HACS](https://hacs.xyz) on older versions:
 
 | Component | Type | Notes |
 |-----------|------|-------|
 | [Bubble Card](https://github.com/Clooos/Bubble-Card) | Frontend | Min v3.2.0 |
-| [Bubble Card Tools](https://github.com/Clooos/Bubble-Card) | Integration | Enables module system |
+| [Bubble Card Tools](https://github.com/Clooos/Bubble-Card-Tools) | Integration | Enables module system |
 | [Streamline Card](https://github.com/brunosabot/streamline-card) | Frontend | Min v0.2.2 |
-| [Sidebar Card](https://github.com/DBuit/sidebar-card) | Frontend | Custom repo — add manually |
+| [Sidebar Card](https://github.com/DBuit/sidebar-card) | Frontend | Not in the catalogue — add by link |
 | [Mushroom](https://github.com/piitaya/lovelace-mushroom) | Frontend | Optional — enables chip cards. Verified against v5.4.0 |
 
 Sidebar Card custom repository URL: `https://github.com/DBuit/sidebar-card`

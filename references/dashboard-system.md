@@ -448,7 +448,7 @@ them when a wall-panel or kiosk profile is selected, then let the user decide.
 
 **Kiosk behaviour:**
 - Hiding the HA header and sidebar on a fixed display is usually done with
-  the community `kiosk-mode` frontend module (HACS) or the kiosk settings of
+  the community `kiosk-mode` frontend module (Marketplace) or the kiosk settings of
   Fully Kiosk Browser on Android panels. Both are outside this skill's YAML
   scope — name them, don't configure them.
 - Use a dedicated non-admin HA user for the panel: it prevents accidental

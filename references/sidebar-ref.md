@@ -27,14 +27,17 @@ footer covers mobile navigation — do not rely on Sidebar Card on mobile.
 
 ### Installation and resource setup
 
-Sidebar Card is not in the default HACS catalogue. Add as a custom repository:
+Sidebar Card is not in the default catalogue. Add it by link:
 
-1. HACS → ⋮ → Custom repositories
-2. URL: `https://github.com/DBuit/sidebar-card` → Category: Frontend → Add
-3. Find "Sidebar Card" in HACS → Download
-4. Add resource: Settings → Dashboards → ⋮ → Resources → Add:
-   - URL: `/hacsfiles/sidebar-card/sidebar-card.js`
-   - Type: JavaScript Module
+1. **HA 2026.11+:** Settings → Marketplace → **Add from link** →
+   `https://github.com/DBuit/sidebar-card` → Add (needs a GitHub connection).
+   **Older HA:** HACS → ⋮ → Custom repositories → same URL → Category: Frontend.
+2. Install / Download "Sidebar Card".
+3. Resource: the Marketplace registers it itself as
+   `/local/community/sidebar-card/sidebar-card.js`. With HACS, or with
+   resources managed in YAML, add it yourself — Settings → Dashboards → ⋮ →
+   Resources → JavaScript Module. The old `/hacsfiles/sidebar-card/sidebar-card.js`
+   path keeps working on 2026.11+, so existing setups need no change.
 
 ### Configuration location
 
@@ -44,7 +47,7 @@ wraps the entire dashboard.
 
 ```yaml
 resources:
-  - url: /hacsfiles/sidebar-card/sidebar-card.js
+  - url: /local/community/sidebar-card/sidebar-card.js   # HACS-era: /hacsfiles/sidebar-card/sidebar-card.js
     type: module
 
 sidebar:

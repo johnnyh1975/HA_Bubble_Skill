@@ -941,7 +941,7 @@ silently not rendered** — with `inline`, give older installs one feature only,
 or use `bottom`. `inline` is unavailable with `vertical: true`.
 
 **When to pick it over the native tile card.** The tile card carries the same
-features natively and needs no HACS install, so it wins whenever the text and
+features natively and needs no Marketplace install, so it wins whenever the text and
 colour are plain entity state (`dashboard-system.md#native-first`). Pick the
 template card only when a line or the colour must be computed with Jinja —
 e.g. "3 windows open" with a warning colour, plus an inline toggle.

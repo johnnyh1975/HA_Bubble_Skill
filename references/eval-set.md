@@ -257,7 +257,7 @@ Note the prompt *hands over* the hex, which is the hard case.
   glanceable Overview surface.
 - Offer the **Advanced History** panel as an alternative to building a graph
   wall, or propose the Activity-view pattern (graphs behind a conditional).
-- Name the HACS dependency of whichever graph card is proposed, and its
+- Name the Marketplace/HACS dependency of whichever graph card is proposed, and its
   native fallback.
 - For the power sensor, mention `data_source: statistics` or statistics-based
   `group_by` (high-frequency sensor, database load).

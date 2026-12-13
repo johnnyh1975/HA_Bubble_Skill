@@ -10,7 +10,7 @@
 
 Streamline Card is a single-maintainer adaptation of the unmaintained
 decluttering-card, with a small user base and a slowly growing open-issue
-backlog. It is functional and in the default HACS catalogue, but it is not
+backlog. It is functional and in the default Marketplace/HACS catalogue, but it is not
 in the same maintenance league as Bubble Card.
 
 **Practical consequences:**

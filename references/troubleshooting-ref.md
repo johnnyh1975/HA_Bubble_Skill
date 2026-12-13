@@ -35,7 +35,7 @@ resources.
 | Card changes not visible | Browser cache | Hard refresh: Ctrl+Shift+R (Win/Linux) or Cmd+Shift+R (Mac) |
 | Streamline template "not found" after adding | Old JS bundle cached | Hard refresh + HA restart |
 | New theme not in profile dropdown | Theme not loaded | **Tools** → Actions → `frontend.reload_themes` |
-| Custom card missing after HACS install | Resource not registered or cached | Clear cache + HA restart |
+| Custom card missing after a Marketplace/HACS install | Resource not registered or cached — on 2026.11+ the Marketplace registers it itself **unless resources are managed in YAML**; then its install dialog shows the line to add | Add the resource if YAML-managed, then clear cache. After the HACS → Marketplace migration, a repair offers the new `/local/community/…` path for YAML resources (`/hacsfiles/…` still works) |
 | Module changes not taking effect | Bubble Card Tools cache | Hard refresh; if persistent, HA restart |
 
 **Run `#first-steps` first.** Then:
@@ -121,7 +121,7 @@ resources.
 | Sidebar not visible at all | `sidebar:` config not at root of dashboard YAML | `sidebar:` must be at the same indent level as `views:`, not inside a view |
 | Sidebar missing on desktop only | `width.desktop` set to 0 | Set `width: { desktop: 20 }` |
 | Sidebar missing on mobile | Expected — use `width: { mobile: 0 }` pattern | Mobile nav is handled by HBS footer. This is correct behaviour. |
-| JS resource error in console | Resource not registered | Settings → Dashboards → ⋮ → Resources → verify `/hacsfiles/sidebar-card/sidebar-card.js` is listed as JavaScript Module |
+| JS resource error in console | Resource not registered | Settings → Dashboards → ⋮ → Resources → verify `/local/community/sidebar-card/sidebar-card.js` (or the older `/hacsfiles/…` path) is listed as JavaScript Module |
 | `bottomCard` fails on refresh (`setConfig is not a function`) | Known v0.1.9.9 bug | Refresh page again. For critical content, use a Bubble Card sub-buttons footer instead. |
 | `showTopMenuOnMobile` not working | HA 2026.1 mobile overhaul changed behaviour | Test on the installed HA version. May need `hideHassSidebar: false` as workaround. |
 | Sidebar overlaps content | Width too large | Reduce `width.desktop` from default — try `18` or `20` percent |
@@ -181,7 +181,7 @@ resources.
 | Cause | Fix |
 |-------|-----|
 | A `card_type: pop-up` was added directly inside another pop-up's `cards:` block | Always unsupported, at every version. Move the inner pop-up out to be its own top-level card, and `navigate` to it (e.g. `tap_action: navigate, navigation_path: "#inner-hash"`) instead of nesting it. |
-| A card renders as a red box saying "Custom element doesn't exist: mini-graph-card" / "…: statistics-graph-chart-card" | The graph card is a separate HACS install. Install it and hard-refresh, or replace it with the native `history-graph` / `statistics-graph` card — same data, less styling. See `graphs-ref.md#graph-decision`. |
+| A card renders as a red box saying "Custom element doesn't exist: mini-graph-card" / "…: statistics-graph-chart-card" | The graph card is a separate Marketplace/HACS install. Install it and hard-refresh, or replace it with the native `history-graph` / `statistics-graph` card — same data, less styling. See `graphs-ref.md#graph-decision`. |
 | Advanced History panel shows "Install using HACS" instead of a graph | The panel renders through Statistics Graph Chart Card and needs it at **v3.32+** (v4.02+ for multiple panels). Install or update the card, then hit Retry. |
 | A long time range in a graph comes back empty | The entities have no long-term statistics, which requires `state_class` on the sensor. No card option fixes this — it is a sensor definition change, so hand off to ha-yaml. Short ranges still work because they read raw recorder history. |
 | Dashboard becomes sluggish after adding graphs | High-frequency sensors (power, prices, network counters) pulled through raw history. Set `data_source: statistics` on those entities, or use `group_by: date|week|month|year`, which fetches native statistics periods. See `graphs-ref.md#graph-performance`. |
@@ -192,7 +192,7 @@ resources.
 | A card shows the literal text `{{ … }}` instead of a value | The Bubble Card version is below 3.4.0, where Jinja2 templates in `name` / `icon` / `state_content` are not evaluated. Update, or replace the template with a static value. |
 | Both `state_content` and `show_state` are set and the state line ignores `show_state` | `state_content` wins outright when present. Remove the legacy keys — leaving them in place is dead config that misleads the next reader. |
 | Editor is suddenly in English after a manual update to v3.3.0 | The `translations/` folder was removed in v3.3.0. Copy `bubble-card-<lang>.json` from `dist/` to sit beside `bubble-card.js`, then clear the browser cache. HACS installs fix this automatically. |
-| "Custom element doesn't exist" after updating to v3.3.0 | Stale dashboard resource path pointing at the old file layout. Re-download via HACS (three dots → Redownload), then hard-refresh. |
+| "Custom element doesn't exist" after updating to v3.3.0 | Stale dashboard resource path pointing at the old file layout. Re-download it (Marketplace or HACS → ⋮ → Redownload), then hard-refresh. |
 | A `visibility:` condition always evaluates false and logs an unsupported-condition warning | The condition type is not recognised — a typo, or a platform condition on Bubble Card < 3.3.0. Check the version first; the fallback is a silent state check, so the card may render at the wrong times rather than not at all. |
 | A `for:` duration in a condition fires earlier than expected | Bubble Card evaluates conditions client-side and derives `for:` from `last_changed`/`last_updated`, without the recorder priming pass HA uses server-side. Expect drift on conditions that were already true before the last state change. |
 | Tilt buttons configured but not showing on a cover card | The entity does not report tilt support. Bubble Card only renders tilt controls when `supported_features` includes `OPEN_TILT`, `CLOSE_TILT` or `SET_TILT_POSITION` — the editor hides the whole panel too. Check the entity's `supported_features` in **Tools** → States; if the integration doesn't expose tilt, no card option can add it. |
@@ -285,7 +285,7 @@ When stuck and the specific symptom isn't listed above, run through:
    - If --accent-color shows #7B7B7B (HA default) → theme not applied to this element
 4. Check HA logs: Settings → System → Logs (filter for "lovelace" or "bubble")
 5. Verify YAML syntax: paste into yamlchecker.com or use HA raw editor validation
-6. Confirm component versions: HACS → check Bubble Card, Streamline Card versions
+6. Confirm component versions: Settings → Marketplace → Installed (HACS on older HA) → check Bubble Card, Streamline Card versions
 7. Test in a fresh browser profile (rules out extensions interfering)
 8. Disable other custom cards temporarily (rules out conflicts)
 ```

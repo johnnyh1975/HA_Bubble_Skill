@@ -23,7 +23,7 @@ always the wrong answer, and the calmest dashboard has few or none.
 | Multiple entities, dual axes, comparisons, non-timeline chart types | `custom:statistics-graph-chart-card` (SGCC) |
 | Ad-hoc exploration across areas/devices, no dashboard needed | **Advanced History panel** — `#advanced-history`. Often the right answer instead of building more cards. |
 
-**Every one of the custom options is a HACS install the user must make.** Name
+**Every one of the custom options is a Marketplace (or HACS) install the user must make.** Name
 the dependency and the native fallback in the same breath — a missing custom
 element renders as a red error box, and nothing in the YAML tells the user an
 install step was implied.
@@ -68,11 +68,12 @@ type.
 
 ### Statistics Graph Chart Card — what to know before recommending
 
-- **HACS:** the README's install steps say to search HACS directly, but the
+- **Install:** the README says to search the store directly, but the
   repository still carries a *HACS: Custom* badge. Tell the user to search
-  first, and to add
-  `https://github.com/cataseven/Statistics-Graph-Chart-Card` as a custom
-  repository (Category: Frontend) if it does not appear. Hard-refresh after.
+  first, and if it does not appear to add
+  `https://github.com/cataseven/Statistics-Graph-Chart-Card` by link
+  (Marketplace → **Add from link**; HACS → Custom repositories, Frontend).
+  Hard-refresh after.
 - **Card type:** `custom:statistics-graph-chart-card`
 - **Minimum HA:** 2024.1.0.
 
@@ -93,7 +94,7 @@ the `(v4.0x)` markers in this file are older than any calendar version. The
 pin in `SKILL.md` metadata is a real version.
 
 **Manual installs need two files.** `statistics-graph-chart-card.js` and
-`translations.js` (the card's 16 interface languages) — HACS installs and
+`translations.js` (the card's 16 interface languages) — the Marketplace/HACS installs and
 updates both together.
 
 Practical consequences to raise when it matters:
@@ -253,16 +254,17 @@ reasonable choice on a wall panel.
 
 ### Advanced History — the exploration panel
 
-**Advanced History** (integration, HACS default catalogue, v2.2.4 at time of
+**Advanced History** (integration, default store catalogue, v2.2.4 at time of
 writing) adds a Home Assistant sidebar *panel* that keeps the familiar History
 workflow but renders with SGCC. It can also optionally replace the native
 history graph inside entity More Info dialogs.
 
 **Dependency chain — install in this order:**
-1. Statistics Graph Chart Card **v3.32+** via HACS (v4.02+ for multiple
+1. Statistics Graph Chart Card **v3.32+** from the Marketplace (v4.02+ for multiple
    panels, which need independent Energy Date Sync collections; v4.03+ for
    embedded state-history strips).
-2. Advanced History via HACS → Integrations, then restart HA.
+2. Advanced History from the Marketplace (2026.11+ opens its setup flow
+   directly; on HACS, restart HA first).
 3. Settings → Devices & services → Add integration → *Advanced History*.
 
 If the card is missing, the panel shows an *Install using HACS* link rather
