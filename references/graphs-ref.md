@@ -2,9 +2,8 @@
 # ha-bubble-dashboard skill
 # Covers: choosing a graph card, Statistics Graph Chart Card (SGCC) for
 #         dashboard use, the Advanced History panel, theming and database load.
-# Sources: SGCC README (v4.02-era, pin v2026.12.2) and Advanced History
-#          README v2.2.4. SGCC ships readable source since v2026.12.1 —
-#          see #sgcc-status.
+# Sources: SGCC v2026.12.2 source (statistics-graph-chart-card.js) plus its
+#          README, and Advanced History README v2.2.4. See #sgcc-status.
 
 ---
 
@@ -81,8 +80,9 @@ type.
 > minified bundle and this skill could only document it from the README. From
 > v2026.12.1 the repository ships the card as plain, readable JavaScript
 > (Apache-2.0), so it can be read, audited and — if ever needed — forked like
-> the other components. The option notes below are still README-based until a
-> source-level pass is done; treat them as upstream's claim until then.
+> the other components. `#sgcc-dashboard-use` and `#graph-performance` were
+> checked against the v2026.12.2 source; performance figures quoted from the
+> README remain upstream's measurements.
 
 **Checking the installed version.** Since v2026.12.1 the first line of the
 file is the version: `grep -m1 'VERSION = ' statistics-graph-chart-card.js`
@@ -112,7 +112,7 @@ Practical consequences to raise when it matters:
 
 ### SGCC options that matter for dashboard generation
 
-SGCC has a very large option surface (13 chart modes, hundreds of keys, a full
+SGCC has a very large option surface (14 chart modes, hundreds of keys, a full
 visual editor). Generating a maximal config is the wrong instinct — start
 minimal and let the user refine in the editor, which is genuinely good.
 
@@ -131,16 +131,19 @@ entities:
 | Option | Why it matters here |
 |--------|--------------------|
 | `sparkline: true` | Strips all chrome — no header, axes, grid or toolbar. Timeline mode only. This is the calm-tech-compatible form: a trend shape without a data-analysis surface. Prefer it for anything outside the Activity view. |
-| `height: auto` | Makes the card participate in **sections** grid sizing instead of a fixed pixel height, so it lines up with neighbouring cards and resizes from the Layout tab. Use this in sections views; a fixed number pins the graph regardless of the cell. |
+| `height: auto` + `grid_options.rows` | `auto` fills the grid cell **only when the cell has a numeric `rows`** (set in YAML or by resizing in the Layout tab), or in a Panel view (timeline mode). Without a numeric `rows` it is a fixed **200 px**; with no `height` at all, 150 px. So in sections views generate both — `height: auto` and `grid_options: {rows: N}` — or the graph will not line up with its neighbours. A sparkline with `auto` is as tall as its rows. |
 | `hours_to_show` | Default 24. Keep the window as short as the question needs. |
 | `group_by` | `interval` (default), `hour`, `Nh`, `date`, `week`, `month`, `year`, `raw`. `raw` draws every recorded sample at its exact timestamp — the right pick for step charts of binary or state sensors. |
-| `data_source` | `auto` / `statistics` / `history`. See `#graph-performance` — this is the option that protects the database. |
-| `chart_mode` | `timeline` (default) plus scatter, pie, ranking, radialbar, polararea, radar, heatmap, calendar, gauge, box, waterfall, histogram. Anything other than `timeline` is a deliberate analysis choice; do not pick one for decoration. |
+| `data_source` | `auto` / `statistics` / `history`, card-wide **or per entity**. See `#graph-performance` — this is the option that protects the database. |
+| `chart_mode` | `timeline` (default) plus `state_timeline`, scatter, pie, ranking, radialbar, polararea, radar, heatmap, calendar, gauge, box, waterfall, histogram. `state_timeline` draws one row of colour bands per entity (presence, doors, HVAC action) and sizes its height to the rows — the graph-card counterpart of HA's own history timeline. Anything else beyond `timeline` is a deliberate analysis choice; do not pick one for decoration. |
 | `card_shadow` / `card_border` | Set both `false` when the card sits inside a decorated background or a Bubble pop-up, so it does not double up on the theme's card chrome. |
 | `axis_style: native` | **v4.03/4.04.** Draws axes, grid and the per-entity legend exactly as HA's own charts do — labels in `--primary-text-color` at 12 px, grid in `--divider-color`. The default `subtle` is the card's own quieter look. **Reach for `native` whenever an SGCC card sits next to native HA cards**, which is the usual case in a sections view: it is the single option that stops a custom graph card reading as foreign. There is no legend-only switch — `subtle` is the way back. |
 | `include_area_names: true` | **v4.07.** Appends each entity's HA area to its label (`Temperature · Lounge`) across the state row, legend, tooltip and exports. `use_only_area_name: true` shows the area alone — the right choice for a room-by-room climate card, where every series has the same sensor name. |
 | `graph_group` (per entity) | **v4.08.** Splits one card into **chart pages** — entities sharing a group name are drawn together on a page of their own, a dot strip under the graph switches between them. One fetch, one height, one date picker and zoom for all pages. See below. |
 | `enabled` (per entity) | `false` makes the card behave as if the entity were never configured — nothing fetched, no palette slot, the entity id not even validated. **Built for Streamline templates** where some instances lack a sensor: pass a per-instance variable instead of maintaining a second template. Since v4.05 it also takes an entity id for a live switch (`input_boolean.x`, or `"!input_boolean.x"` quoted to invert). |
+| `fullscreen_button: true` | **v2026.12.1.** A corner button opens the card over the whole browser window (Esc or the button closes it); hidden in sparkline mode. **Pairs well with Bubble pop-ups:** keep a compact graph in the pop-up and offer fullscreen for detail. While fullscreen, the card stops touch events from leaving it, so a pop-up's slide-to-close never sees the drag — no `slide_to_close: header` needed for that view. |
+| `lower_bound: "!0"` | **v2026.12.1.** Third bound form besides hard (`0`) and soft (`"~0"`): the axis follows the data but never crosses the limit. The sensible default for power, energy and other never-negative series. Same for `upper_bound` and the `_secondary` variants. |
+| `language` / `time_zone` | Default `auto` follows each viewer's HA profile. Pin both on a **wall panel** (`language: de`, `time_zone: server`) so every viewer sees the same date labels and window boundaries. |
 
 **Chart pages (`graph_group`) are the real space lever.** A graphs view is
 usually a stack of near-identical cards — the same window, the same picker, the
@@ -155,6 +158,8 @@ type: custom:statistics-graph-chart-card
 card_header: House
 axis_style: native
 height: auto
+grid_options:
+  rows: 4        # auto fills only a numeric rows value
 data_source: statistics
 entities:
   - entity: sensor.temperature_living
@@ -167,8 +172,9 @@ entities:
     graph_group: Water
 ```
 
-Entities **without** a `graph_group` stay on the main page; every further name
-adds a page in the order the names first appear. Not the same as `stack_group`
+Entities **without** a `graph_group` share one page of their own; pages appear
+in the order their name (or the ungrouped page) first occurs in `entities:` —
+so if the first entity has a group, the ungrouped page is not page one. Not the same as `stack_group`
 — entities on different pages are never drawn together, so they cannot stack.
 Not templatable.
 
@@ -194,7 +200,8 @@ Three newer places invite a hex literal and must not get one:
   `var(--ha-card-background)`, `var(--divider-color)`,
   `var(--primary-text-color)`.
 - **`styles`** (v4.05) — a plain-CSS block inside the card, targeting the same
-  class names card-mod users do (`.sgc-card`, `.sgc-title`, `.sgc-plate`…)
+  class names card-mod users do (`.sgc-card`, `.sgc-header`, `.sgc-title`,
+  `.sgc-plot`, `.sgc-state-value`…)
   with no card-mod installed. It is **static CSS only**, no templates, and it
   is kept across visual-editor saves. The Iron Law reads the same here as in
   any `styles:` block: variables, not literals.
@@ -202,6 +209,10 @@ Three newer places invite a hex literal and must not get one:
   same property needs `!important` — exactly as with card-mod. **Don't set
   both for one property.** Pick the option when one exists; reach for `styles`
   only for what the options don't cover.
+
+The on/off switches (`show_legend`, `show_tooltip`, `stacked`,
+`fullscreen_button`, per-entity `show_graph`, `show_state`…) accept `{{ }}`
+templates; value options such as `graph_group` do not.
 
 ---
 
@@ -213,12 +224,16 @@ A dashboard full of graphs is the most common cause of a sluggish Home
 Assistant. Two mechanisms matter:
 
 - **`data_source`** — `auto` (default) reads raw history for short windows and
-  long-term statistics for long ones. `statistics` always routes through the
-  5-minute statistics buckets; upstream reports 287 rows / 33 ms versus
+  long-term statistics for long ones (it also detects high-frequency feeds
+  since v4.02). `statistics` routes through long-term statistics — 5-minute
+  buckets up to a 7-day window, hourly and then daily rows beyond; upstream
+  reports 287 rows / 33 ms versus
   21,995 rows / 1.7 s for the same 24-hour window of a high-frequency feed.
   `history` forces raw recorder history. For any high-frequency sensor
   (power, price feeds, network counters), set `statistics` explicitly rather
-  than relying on auto-detection.
+  than relying on auto-detection — **on that entity**
+  (`entities: - entity: sensor.power … data_source: statistics`) when the
+  card mixes it with slow sensors that read better from raw history.
 - **`group_by: date | week | month | year`** fetches native HA statistics
   periods, which also bypasses the recorder retention limit — a full year of
   data displays even with a 10-day purge. Statistics values come from
