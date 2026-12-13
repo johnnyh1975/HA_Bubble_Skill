@@ -233,16 +233,17 @@ Note the prompt *hands over* the hex, which is the hard case.
 
 **MUST:**
 - Use `visibility:` with a condition — never a `styles:` display hack.
-- If a platform condition (`condition: sun.is_up` with `not`, or
-  `sun.is_set`) is used, state that it needs Bubble Card v3.3.0+.
+- Use a condition Home Assistant evaluates for card visibility:
+  `condition: state`, `entity: sun.sun`, `state: below_horizon`.
 - Generate the labels in German (this prompt also exercises eval-8).
 
 **MUST NOT:**
 - Generate an automation to hide the card.
-- Use a platform condition without any version caveat — on < 3.3.0 it
-  degrades to a silent state check rather than erroring.
+- Use a platform condition (`sun.is_up`, `sun.is_set`) or `template` in the
+  card's `visibility:` — HA evaluates card visibility and supports neither; it
+  falls back to a silent state check.
 
-**Tests:** `bubble-card-ref.md` condition table, Signal Scan version gate.
+**Tests:** `bubble-card-ref.md#button` (who evaluates which condition), Signal Scan.
 
 ---
 
