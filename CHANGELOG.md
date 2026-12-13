@@ -31,10 +31,52 @@ actual `var()` fallback chain in source rather than trusting documentation.
 
 ## v1.9.0 — 2026-12-13
 
-**Upstream sync to HA 2026.12 and every pinned component, plus two silent CI
-defects that had hidden the drift.** Minor, not patch: HACS → Marketplace
+**Upstream sync to HA 2026.12 and every pinned component, two silent CI
+defects that had hidden the drift, and four long-standing defects in the
+skill's own core guidance found by an independent review.** Minor, not patch: HACS → Marketplace
 changes the install path everywhere, and the Mushroom template card and the
 Advanced History panel export are new routes, not wording.
+
+### Corrections from an independent review (all verified against source)
+- **Pop-up/HBS placement was inverted.** The Iron Law said pop-ups and the
+  HBS belong in view-level `cards:`, never in `sections:`. In a sections view
+  HA renders view-level `cards:` only in edit mode (`hui-sections-view.ts`),
+  so such a pop-up never connects and never opens. They now go into the last
+  section (Bubble gives a pop-up a 0×0 cell). Iron Law, Recipe 0 (moved to
+  `recipes-extended.md#recipe-0-scaffold`), eight view scaffolds, sections
+  anatomy, troubleshooting, health check and eval 6 follow.
+- **`test-dashboard.yaml` was truncated** (`sections: null`, no `views:`).
+  Rebuilt as a complete, importable dashboard.
+- **The recommended desktop-only Sidebar Card config hid it on desktop**
+  (`tablet: 0` hits a 0.1.9.9 bug in the desktop branch). Now
+  `tablet` non-zero + `breakpoints {mobile: 1024, tablet: 1025}`.
+- **Legacy pop-up detection keyed on `open_popup`, which does not exist.**
+  Bubble Card's test is "`cards` is a list"; Recipe 0's bare `cards:` was
+  itself `null` = legacy.
+- **Card `visibility:` is evaluated by HA, not Bubble Card** — platform
+  conditions (`sun.is_up`) and `template` work only in sub-button visibility
+  and pop-up triggers. Eval 11 corrected.
+- Smaller: the slider fill is the class `.bubble-range-fill`, not a variable;
+  `with_bottom_offset` is read only by fit-content / adaptive-dialog / HA
+  style; an unsupported list in `select_attribute` shows options but calls no
+  service; Streamline template edits need a hard refresh, not a restart;
+  Bubble Card 3.4.3 is the minimum on HA 2026.11+.
+
+### Context economy, routing, evals, tooling
+- SKILL.md 16,989 → ~14,450 tokens: Recipe 0, install details (new
+  `installation-ref.md`) and the accessibility detail
+  (`dashboard-system.md#accessibility`) moved out; eval anchor list and two
+  pointer stubs removed. New process-tree routes for styling, actions and
+  Mushroom cards; one bundled setup question with defaults; every delivery
+  names its paste target and an after-paste check.
+- Evals 22–29 for placement, legacy pop-ups, full-dashboard intake,
+  Streamline mode, theme derivation, card names, Sidebar desktop-only and
+  entity renames.
+- `verify.py`: structure check (view-level cards in sections views, pop-ups
+  without a cards list, incomplete test dashboard), banned keys, broader
+  Iron Law (`*_color` keys, CSS hex), source-header vs pin check; templated
+  examples are now parsed (skipped 61 → 22 of 213). `test_verify.py` 19/19.
+  `verify.yml`'s PR token delta compared against zero (wrong path) — fixed.
 
 ### CI — why nobody noticed the drift
 - `upstream-drift.yml` never opened an issue. `echo "drift=$?"` after
@@ -95,9 +137,8 @@ Advanced History panel export are new routes, not wording.
     `time_zone`.
 
 ### Budget
-SKILL.md 16,989 / 17,000 tokens — every SKILL.md edit in this release was
-written to be token-neutral. The next addition there needs a move into a
-reference file first.
+SKILL.md ~14,450 / 17,000 tokens after the move-out — room for the next
+release without trimming.
 
 ---
 

@@ -47,12 +47,13 @@ ha-bubble-dashboard/
 │   ├── colour-intelligence-ref.md      ← palette recipes, WCAG checks, advisory flow
 │   ├── css-theme-ref.md                ← full HA/Bubble var() chain catalogue
 │   ├── graphs-ref.md                   ← graph card decision guide, SGCC, Advanced History panel
-│   ├── eval-set.md                     ← behavioural regression tests (21 prompts + criteria)
+│   ├── eval-set.md                     ← behavioural regression tests (29 prompts + criteria)
 │   ├── dashboard-system.md             ← 5-view architecture, workflow, native-first check, device profiles, masonry migration, wall-panel hardening, view scaffolds
 │   ├── health-check-ref.md             ← YAML audit: parse steps, finding categories, output format
+│   ├── installation-ref.md             ← install order, optional components, Streamline limits
 │   ├── module-authoring-ref.md         ← Bubble Card module editor: field catalog, object selector, sharing format
 │   ├── mushroom-theme-ref.md           ← Mushroom ↔ HA integration, chip cards, template chip
-│   ├── recipes-extended.md             ← room pop-up patterns (security, vacuum, bathroom…) + Recipes 1–6
+│   ├── recipes-extended.md             ← Recipe 0 scaffold, room pop-up patterns (security, vacuum, bathroom…) + Recipes 1–6
 │   ├── recipes-5view.md                ← Recipes 7–14: 5-view scaffold + per-view card YAML
 │   ├── sidebar-ref.md                  ← all options, menu config, known issues
 │   ├── streamline-ref.md               ← template anatomy, variable syntax, JS keys, delivery format
