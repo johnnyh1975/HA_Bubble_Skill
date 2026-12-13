@@ -14,7 +14,7 @@ metadata:
   sidebar_card: "0.1.9.9"
   bubble_card_tools: "1.1.1"   # own repo: Clooos/Bubble-Card-Tools
   ha_minimum: "2024.3.0"
-  ha_checked: "2026.10"       # guidance verified against HA release notes
+  ha_checked: "2026.12"       # guidance verified against HA release notes
   mushroom: "5.4.0"           # verified against Mushroom source
   sgcc: "2026.12.2"           # readable source since 2026.12.1; options README-documented
   advanced_history: "2.2.4"
@@ -161,6 +161,7 @@ Signals from the scan unresolved? → resolve before delivering, not after
 | "subButtonIcon[0] is the first main sub-button" | WRONG since v3.1. Bottom sub-buttons are indexed first. And `subButtonState[]` disagreed with it until v3.4.2 — it skipped ungrouped **bottom** sub-buttons entirely. Below v3.4.2, read the entity through `hass` instead. |
 | "I'll use !include_dir_named for Streamline templates" | ASK FIRST. Only works in YAML-mode Lovelace. UI-mode users get a parse error. |
 | "The template is added, let's move on" | NOTE. Streamline revalidates templates in the background after the first page load — most edits propagate automatically. If a template doesn't appear, hard-refresh first. HA restart only if the Streamline card resource is missing entirely. |
+| "Bubble and a native tile show the same name" | NOT since HA 2026.11 (Bubble: `friendly_name`; native: device + entity). Always set `name:` on Bubble cards. |
 | "The HA default styling module is required" | NO. It is optional. The skill outputs a merged theme file that handles Bubble ↔ HA alignment. |
 | "Sidebar Card has no issues on HA 2026" | CAUTION. bottomCard has an intermittent setConfig bug. showTopMenuOnMobile behaviour changed in HA 2026.1. Test after install. |
 | "Clicking a button inside pop-up A should open pop-up B directly" | CHANGED in v3.2.x. Navigating from one open pop-up to another now closes the first pop-up — a second tap is required to open the next. Workaround: add a dismiss button to each pop-up, or use `close_by_clicking_outside: false` to prevent accidental dismissal while navigating. |

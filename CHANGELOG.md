@@ -13,6 +13,12 @@ On each HA minor release, verify before trusting the skill's guidance:
 - [ ] Card-suggestion registration still functioning (HA 2026.6+ picker)
 - [ ] New native dashboard features that extend the `#native-first` table
       (Maintenance/Security dashboards, tile card features, heading card)
+- [ ] Install path and resource paths (Marketplace since 2026.11 —
+      `/local/community/…`, YAML-mode resources, "Add from link")
+- [ ] Default card names: native cards vs Bubble Card's `friendly_name`
+      fallback (diverged in 2026.11)
+- [ ] Sidebar Card's DOM selectors against the frontend source
+      (`ha-drawer` internals changed in 2026.6)
 - [ ] Bubble Card / Streamline / Sidebar / Bubble Card Tools version pins
 
 **When verifying a component release, scan the source tree — not the release

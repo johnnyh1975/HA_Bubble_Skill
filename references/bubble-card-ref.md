@@ -1140,7 +1140,7 @@ text fields:
 type: custom:bubble-card
 card_type: button
 entity: light.kitchen
-name: "{{ state_attr('light.kitchen','friendly_name') }}"
+name: "{{ area_name('light.kitchen') }} · {{ entity_name('light.kitchen') }}"   # older HA without entity_name(): state_attr(…,'friendly_name')
 icon: "{{ 'mdi:lightbulb' if is_state('light.kitchen','on') else 'mdi:lightbulb-outline' }}"
 ```
 

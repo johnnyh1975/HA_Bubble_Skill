@@ -65,6 +65,10 @@ that says a motion-triggered light does not need a card.
 | Generic "everything" dashboard | Native Home dashboard — may be enough |
 | Combined battery state of charge for a storage system | Energy dashboard's combined battery level, capacity-weighted (HA 2026.8+) |
 | A clock card with the date under the time | Native clock card — it does dates now (HA 2026.8+) |
+| A hand-maintained section per device or per entity type (all lights, all batteries) | **Automatic sections** — *Common controls*, *Device*, *Entities* pick their own cards and update when devices change (HA 2026.11+). "Convert to manual section" turns one into editable cards |
+| A Bubble/Mushroom alert chip that turns red and pulses | **Alert badge** (HA 2026.11+) |
+| A timer countdown built from sub-buttons and templates | **Timer list card** — live countdown with add-time, pause, cancel (HA 2026.12+) |
+| A gauge with colour bands faked by severity or card-mod | Native gauge **custom segments** with colour and label (HA 2026.12+) |
 
 **Tone:** always Advisory. Present the native option, state the trade-off,
 and let the user decide. Never refuse to build the custom version.
@@ -438,6 +442,12 @@ mush-chip-font-size:           "0.35em"
 These points are advisory and mostly outside YAML generation scope — raise
 them when a wall-panel or kiosk profile is selected, then let the user decide.
 
+**Check the panel's browser first (HA 2026.11+).** The frontend now needs
+Chrome 67 / Safari 15.4 / Firefox 98 or newer and shows a launch-screen
+message otherwise. Old iPads and iPhones, and Fire tablets or kiosk browsers
+(Fully Kiosk) on an old WebView, are the usual casualties — no dashboard
+design fixes that; a WebView update or different hardware does.
+
 **Display protection:**
 - OLED / AMOLED panels: prefer a dark single-mode theme and avoid static
   high-contrast elements that never move (large white chip bars, permanent
@@ -667,6 +677,18 @@ read the standard HA theme variables the theme already defines — card
 background, `ha-card-border-radius`, primary/secondary text colours, the font
 stack and the state colour tokens. A native tile dropped into a Bubble
 dashboard picks up the palette and typography without any extra work.
+
+**Names differ between the two since HA 2026.11.** A native card, badge or
+row without `name:` shows the new composed name (device + entity name, area
+where needed); Bubble Card 3.4.3 still falls back to the entity's
+`friendly_name` (`getName()` in its source). The same entity can carry two
+different labels side by side, and HA 2026.12 changed `friendly_name` for
+Matter and ZHA entities, so unnamed Bubble cards can relabel themselves on an
+update. **Set `name:` on every generated Bubble card.** On native cards the
+name can be composed instead of typed — `name: {type: entity}` shows just
+the entity part, which reads best inside an area-grouped section. In Jinja,
+use `entity_name()`, `device_name()`, `area_name()`: `friendly_name` is
+slated for deprecation.
 
 **What does NOT apply to native cards:** `--bubble-*` variables, Bubble Card
 modules, and Bubble `styles:` blocks. Do not attempt to restyle native cards

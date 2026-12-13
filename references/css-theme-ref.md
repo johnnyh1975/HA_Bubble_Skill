@@ -700,3 +700,9 @@ but may not pick up all `ha-font-size-*` changes.
 
 These all inherit from the accent lever chain automatically — changing
 `accent-color` updates all of them without additional changes.
+
+**HA 2026.12+:** switches, buttons and other controls follow the theme's
+`primary-color` instead of staying blue. Casa5HeyneV2 sets `primary-color` to
+the accent, so nothing changes visually; the explicit `switch-*` rows above
+are what carries the accent on older HA. In a theme where `primary-color` and
+`accent-color` differ, expect HA's controls to switch to `primary-color`.

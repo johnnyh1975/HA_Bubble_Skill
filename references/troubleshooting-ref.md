@@ -333,6 +333,7 @@ sub_button:
 | Symptom | Cause | Fix |
 |---------|-------|-----|
 | Card shows old state after entity changes | HA WebSocket connection dropped | Reload the page (not hard refresh) — WebSocket reconnects automatically |
+| After an HA update a card's label changed, or a Bubble card and a native tile name the same entity differently | HA 2026.11 composes default names (device + entity) on native cards; Bubble Card still shows `friendly_name`, which HA 2026.12 changed for Matter and ZHA entities | Set `name:` on the card. Not a state problem — see `dashboard-system.md#native-interop` |
 | Card permanently stuck on one state | Entity unavailable in HA | Check HA **Tools** → States — if state shows "unavailable", the integration has a problem, not the dashboard |
 | Streamline card not updating | `_javascript` expression error returning `undefined` | Open browser console — JS errors from Streamline are logged there. Add null safety: `states['entity']?.state ?? 'off'` |
 | Pop-up content not updating when open | Pop-up renders cards on open; some cards don't auto-refresh | Add `background_update: true` on any Bubble Card inside a pop-up that must update live (note: increases resource use) |
