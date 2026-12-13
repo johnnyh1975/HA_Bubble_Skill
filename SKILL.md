@@ -16,7 +16,7 @@ metadata:
   ha_minimum: "2024.3.0"
   ha_checked: "2026.10"       # guidance verified against HA release notes
   mushroom: "5.4.0"           # verified against Mushroom source
-  sgcc: "4.08"                # README-documented — minified bundle, version string readable
+  sgcc: "2026.12.2"           # readable source since 2026.12.1; options README-documented
   advanced_history: "2.2.4"
 ---
 
@@ -259,7 +259,7 @@ bubble-card-ref.md#module-authoring first for the module's top-level structure
 |-----------|------|-----------------|------|
 | Mushroom | Frontend | `Mushroom` | Chip cards, compact entity cards. Fully integrated with the Casa5HeyneV2 theme via the Mushroom ↔ HA ZONE 6 bridge. Without it, mushroom-theme-ref.md applies only if Mushroom is already installed. |
 | mini-graph-card | Frontend | `mini-graph-card` | Compact history graphs — small, open source, auditable. The placeholder in the Activity view and Energy extension scaffolds. Substitute the native `history-graph` / `statistics-graph` if the user wants no dependency. |
-| Statistics Graph Chart Card | Frontend | `Statistics Graph Chart Card` (custom repo if not found: `https://github.com/cataseven/Statistics-Graph-Chart-Card`) | Feature-rich graphs — multiple entities, dual axes, period comparison, 13 chart modes, plus a chrome-free `sparkline` mode. Only when the graph needs more than mini-graph-card gives. Ships as a minified bundle — see `graphs-ref.md#sgcc-status`. |
+| Statistics Graph Chart Card | Frontend | `Statistics Graph Chart Card` (custom repo if not found: `https://github.com/cataseven/Statistics-Graph-Chart-Card`) | Feature-rich graphs — multiple entities, dual axes, period comparison, 13 chart modes, plus a chrome-free `sparkline` mode. Only when the graph needs more than mini-graph-card gives. Heavy (~3.5 MB with translations) — see `graphs-ref.md#sgcc-status`. |
 | Advanced History | Integration | `Advanced History` | Sidebar panel for ad-hoc history exploration, rendered with SGCC (requires it, v3.32+). Often the better answer than adding graph cards. See `graphs-ref.md#advanced-history`. |
 
 > **Declare the dependency before generating.** If a view you are about to

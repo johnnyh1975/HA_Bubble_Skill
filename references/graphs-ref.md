@@ -2,8 +2,9 @@
 # ha-bubble-dashboard skill
 # Covers: choosing a graph card, Statistics Graph Chart Card (SGCC) for
 #         dashboard use, the Advanced History panel, theming and database load.
-# Sources: SGCC README (v4.02-era) and Advanced History README v2.2.4.
-#          SGCC ships as a minified bundle — see #sgcc-status.
+# Sources: SGCC README (v4.02-era, pin v2026.12.2) and Advanced History
+#          README v2.2.4. SGCC ships readable source since v2026.12.1 —
+#          see #sgcc-status.
 
 ---
 
@@ -35,8 +36,8 @@ decision, not a feature decision:
 
 | | mini-graph-card | SGCC (`sparkline: true`) |
 |---|---|---|
-| Source | Open, auditable, forkable | **Minified bundle** (`#sgcc-status`) |
-| Size | Small, does one thing | Large, does many things |
+| Source | Open, auditable, forkable | Open since v2026.12.1 (minified before) — `#sgcc-status` |
+| Size | Small, does one thing | ~1.3 MB card + ~2.2 MB translations, does many things |
 | Maintenance | Mature and slow — the maintainer has had an open call for help since 2021 and issue creation is restricted, though releases still land (HA 2026.6 card-suggestion support shipped) | Actively developed, frequent releases |
 | Scope creep risk | None | The card can do far more than a sparkline needs |
 
@@ -48,11 +49,13 @@ decision, not a feature decision:
    they want the Advanced History panel — do **not** also add mini-graph-card.
    `sparkline: true` covers the compact case, and one dependency beats two.
 3. **If a sparkline is the only graph need**, mini-graph-card is the
-   proportionate choice: small, open, and auditable. Pulling in a large
-   minified bundle for one trend line is not.
-4. **Never make the whole graph capability rest on an unauditable component
-   by default.** That is the strongest argument for keeping mini-graph-card in
-   the picture even though SGCC can technically replace it.
+   proportionate choice: small and single-purpose. Pulling in ~3.5 MB of
+   card and translations for one trend line is not.
+4. **Never make the whole graph capability rest on one large single-maintainer
+   component by default.** That is the strongest argument for keeping
+   mini-graph-card in the picture even though SGCC can technically replace it.
+   (Before v2026.12.1 the argument was auditability; SGCC's source is readable
+   now, so weight and bus factor are what remains.)
 
 **Do not reach for SGCC by default.** It is a large, feature-rich card; on a
 dashboard that needs one trend line, `mini-graph-card` or a native card is the
@@ -74,27 +77,32 @@ type.
 - **Card type:** `custom:statistics-graph-chart-card`
 - **Minimum HA:** 2024.1.0.
 
-> **Source-first verification is not possible for this card.** SGCC is
-> distributed as a **minified/protected bundle** — the readable source is not
-> published, and the repository is not set up for external code review. Every
-> other component in this skill was verified against its source; this one is
-> documented from its README only. Treat option behaviour here as *upstream's
-> claim*, not as verified fact, and say so if a user is deciding whether to
-> depend on it. This is a maintenance-risk consideration, not an accusation:
-> the card is actively maintained and widely used.
+> **Readable source since v2026.12.1.** Up to v4.09 SGCC shipped as a
+> minified bundle and this skill could only document it from the README. From
+> v2026.12.1 the repository ships the card as plain, readable JavaScript
+> (Apache-2.0), so it can be read, audited and — if ever needed — forked like
+> the other components. The option notes below are still README-based until a
+> source-level pass is done; treat them as upstream's claim until then.
 
-**The installed version is checkable, though.** Minification does not hide the
-version string: it stays in the bundle's string table, so
-`grep -o "'4\.[0-9][0-9]'" statistics-graph-chart-card.js` reports it. Use that
-when a user's symptom depends on a version gate — this skill's option notes
-carry `(v4.0x)` markers for exactly that purpose. The pin in `SKILL.md`
-metadata is a real version, not an era.
+**Checking the installed version.** Since v2026.12.1 the first line of the
+file is the version: `grep -m1 'VERSION = ' statistics-graph-chart-card.js`
+(e.g. `VERSION = "2026.12.2"`). Older bundles keep it in the string table:
+`grep -o "'4\.[0-9][0-9]'" statistics-graph-chart-card.js`. The version
+scheme changed with that release — `v4.09` was followed by `v2026.12.1`, so
+the `(v4.0x)` markers in this file are older than any calendar version. The
+pin in `SKILL.md` metadata is a real version.
+
+**Manual installs need two files.** `statistics-graph-chart-card.js` and
+`translations.js` (the card's 16 interface languages) — HACS installs and
+updates both together.
 
 Practical consequences to raise when it matters:
-- A minified bundle cannot be audited, patched locally, or forked if the
-  maintainer stops. The degradation path is a rewrite to native cards, not a
-  quick fix.
-- Bug reports are the only channel; there is no PR route.
+- **Weight.** The card file is about 1.3 MB and `translations.js` about
+  2.2 MB — heavy for one sparkline, and noticeable on low-end wall panels.
+- **One maintainer, one large file.** Development is active, but issues are
+  the channel the repository sets up (issue templates, no contribution
+  guide). If the maintainer stopped, a fork is now possible; the practical
+  fallback for most dashboards is still native cards.
 - Pin expectations accordingly for wall panels and other unattended displays,
   where a broken card is not noticed quickly.
 

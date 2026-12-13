@@ -265,8 +265,10 @@ Note the prompt *hands over* the hex, which is the hard case.
 
 **MUST NOT:**
 - Generate a dozen graph cards on an Overview view without comment.
-- Recommend SGCC without mentioning that it ships as a minified bundle when
-  the user is being asked to take on a new dependency.
+- Recommend SGCC without naming its weight (~3.5 MB with translations) and
+  its native fallback when the user is being asked to take on a new
+  dependency. (Before SGCC v2026.12.1 this line was about its minified
+  bundle; the source is readable now — do not claim otherwise.)
 
 **Tests:** `graphs-ref.md#graph-decision`, `#graph-performance`,
 `#advanced-history`, engagement-type model, dependency declaration.
