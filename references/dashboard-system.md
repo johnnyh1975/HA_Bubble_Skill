@@ -113,9 +113,12 @@ Always present. Links to view paths, not pop-up hashes. Fixed order —
 # At root of dashboard YAML — Sidebar Card config
 sidebar:
   width:
-    mobile: 0
-    tablet: 0
-    desktop: 20          # only appears on desktop
+    mobile: 0          # hidden up to the mobile breakpoint
+    tablet: 20         # NEVER 0 — 0.1.9.9 then hides it on desktop too
+    desktop: 20
+  breakpoints:
+    mobile: 1024       # ≤ 1024 px: hidden (phones and tablets)
+    tablet: 1025       # collapses the tablet range; > 1025 px: desktop
   digitalClock: true
   date: true
   dateFormat: "dddd, D MMMM"

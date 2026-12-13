@@ -19,7 +19,8 @@
 | `showTopMenuOnMobile` behaviour changed in HA 2026.1 following the mobile Home dashboard overhaul | Low–Medium | Per the 2026.12 source, `hideTopMenu` / `showTopMenuOnMobile` still act on `hui-root`'s `.header`, which exists. Test on the installed version. **Do not** use the old CSS workaround (`app-header { display: none }`, `ha-sidebar { display: none }`): `app-header` no longer exists in `hui-root`, and hiding `ha-sidebar` produces the empty column above. |
 
 **Recommendation for "both equally" device targets:** implement Sidebar Card
-for desktop only via `width: { mobile: 0, tablet: 0, desktop: 20 }`. The HBS
+for desktop only via `width.mobile: 0` and a raised `breakpoints.mobile` (see
+`#width-breakpoints` — `tablet: 0` hides it on desktop too). The HBS
 footer covers mobile navigation — do not rely on Sidebar Card on mobile.
 
 ---
@@ -105,8 +106,8 @@ the sidebar (useful for debugging): `http://homeassistant.local:8123/lovelace/ho
 sidebar:
   width:
     mobile: 0        # hidden on mobile (0 = not shown)
-    tablet: 0        # hidden on tablet
-    desktop: 20      # 20% width on desktop
+    tablet: 25       # % width on tablet
+    desktop: 20      # % width on desktop
 
   # Optional — override the breakpoint thresholds (px)
   breakpoints:
@@ -114,13 +115,23 @@ sidebar:
     tablet: 1024     # ≤ 1024px = tablet, > 1024px = desktop
 ```
 
+> **Upstream bug (0.1.9.9): `tablet: 0` also hides the sidebar on desktop.**
+> The desktop branch of `createCSS` tests `width.tablet == 0` instead of
+> `width.desktop` (`sidebar-card.ts` ~l.859), sets `display:none` and still
+> narrows the view — no sidebar, a blank strip. To show it on desktop only,
+> never set `tablet: 0`; collapse the tablet range with the breakpoints
+> instead (pattern below).
+
 **"Both equally" pattern — desktop only:**
 ```yaml
 sidebar:
   width:
-    mobile: 0
-    tablet: 0
+    mobile: 0          # hidden up to the mobile breakpoint
+    tablet: 20         # NEVER 0 — 0.1.9.9 then hides it on desktop too
     desktop: 20
+  breakpoints:
+    mobile: 1024       # ≤ 1024 px: hidden (phones and tablets)
+    tablet: 1025       # collapses the tablet range; > 1025 px: desktop
   hideHassSidebar: true       # + HA profile: Sidebar → Always hide (per browser, HA 2026.6+)
   showTopMenuOnMobile: true
 ```
@@ -299,12 +310,12 @@ sidebar:
 
   width:
     mobile: 0
-    tablet: 0
+    tablet: 22         # never 0 — see #width-breakpoints
     desktop: 22
 
   breakpoints:
-    mobile: 768
-    tablet: 1024
+    mobile: 1024
+    tablet: 1025
 
   sidebarMenu:
     - action: navigate

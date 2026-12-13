@@ -480,7 +480,7 @@ Pop-ups are the primary progressive disclosure mechanism — group all room cont
 |----------|---------|
 | Mobile primary | HBS footer only |
 | Desktop primary | Sidebar Card |
-| Both equally | HBS footer + Sidebar Card (`mobile: 0, tablet: 0, desktop: 20`) |
+| Both equally | HBS footer + Sidebar Card, desktop only (`sidebar-ref.md#width-breakpoints` — never `tablet: 0`) |
 
 Default "both equally": HBS is primary nav, Sidebar Card desktop-only, `is_sidebar_hidden: true` on HBS.
 
@@ -861,7 +861,7 @@ belongs on the card body itself.
 
 Read `references/sidebar-ref.md` before generating any Sidebar Card config.
 
-**Default for "both equally" targets:** include Sidebar Card, desktop-only (`mobile: 0, tablet: 0, desktop: 20`).
+**Default for "both equally" targets:** include Sidebar Card, desktop-only via `mobile: 0` plus a raised `breakpoints.mobile` — `tablet: 0` also hides it on desktop (upstream bug).
 Pair with HBS footer for mobile. Set `is_sidebar_hidden: true` on HBS when Sidebar Card is present.
 
 **Before delivering, confirm:**
@@ -964,7 +964,7 @@ last section**; the visible grid is the sections before it.
 
 **Sidebar Card**
 - [ ] Config is at root of dashboard YAML, not inside `views:`
-- [ ] Width set to `mobile: 0, tablet: 0` for "both equally" targets
+- [ ] Desktop-only: `width.mobile: 0`, `width.tablet` ≠ 0, `breakpoints: {mobile: 1024, tablet: 1025}`
 - [ ] `bottomCard` usage flagged with known reliability warning
 - [ ] Fallback HBS-only pattern offered if user reports bottomCard issues
 
