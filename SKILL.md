@@ -9,7 +9,7 @@ description: >
 
 metadata:
   version: 1.8.1
-  bubble_card: "3.4.2"
+  bubble_card: "3.4.3"
   streamline_card: "0.2.2"
   sidebar_card: "0.1.9.9"
   bubble_card_tools: "1.0.2"   # confirmed current — checked 2026-07-03
@@ -462,7 +462,9 @@ Pop-ups are the primary progressive disclosure mechanism — group all room cont
   height — `default` is full height, `adaptive-dialog` follows the content, and
   `centered` does nothing. See `bubble-card-ref.md#pop-up`.
 - `slide_to_close: header` (v3.4.1+) when the pop-up holds a map, a chart or a
-  scrollable list the user needs to drag
+  scrollable list the user needs to drag — needed for custom cards (SGCC,
+  ApexCharts, vacuum maps); HA's own map and, from v3.4.3, HA's own charts
+  are exempt already
 
 ---
 

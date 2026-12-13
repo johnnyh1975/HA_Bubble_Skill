@@ -483,6 +483,13 @@ centred on the dashboard rather than on the viewport.
   hide the sidebar by changing that same variable, so they now cooperate by
   construction. v3.4.2 additionally fixed those cards drifting off-centre
   after the sidebar was expanded, collapsed or hidden (#2641).
+- **Modal layout (narrow screen, or sidebar set to always hidden), v3.4.3+:**
+  HA unsets `--ha-sidebar-width` there, but some frontend modules
+  (custom-sidebar) set it back to size their own drawer, which shifted every
+  fixed card by a sidebar nobody could see (#2669). Bubble Card now pins
+  `--bubble-content-inline-start: 0px` on HA's modal host — so in modal
+  layout a theme value for that variable is overridden, which is the correct
+  offset there anyway.
 - **Below 2026.6:** the token was `--mdc-drawer-width`, a width that never
   said whether the sidebar was *visible*. A theme or kiosk mod still defining
   it offset a pop-up by a sidebar nobody could see — 256 px to the right, which
@@ -492,7 +499,8 @@ centred on the dashboard rather than on the viewport.
 
 If a panel still shows off-centre fixed cards, the override is to set
 `--bubble-content-inline-start` in the theme — but only on HA 2026.6+, where
-nothing overwrites it. See `css-theme-ref.md#bubble-vars`.
+nothing overwrites it, and only for the docked-sidebar layout (in modal layout
+v3.4.3+ forces it to 0). With custom-sidebar, update to v3.4.3 first. See `css-theme-ref.md#bubble-vars`.
 
 ---
 
