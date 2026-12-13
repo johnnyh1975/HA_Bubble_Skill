@@ -38,7 +38,7 @@ Layer 2c — HA RGB bridge (parallel to accent-color chain)
   mush-rgb-state-entity: var(--accent-color-rgb)  ← wires Mushroom to HA accent
 ```
 
-> **Verified against Mushroom 5.2.2 source.** There is no `mush-rgb-primary`
+> **Verified against Mushroom 5.2.2 source, re-checked in 5.4.0.** There is no `mush-rgb-primary`
 > variable — Mushroom has no single "primary" hook. To tie Mushroom to the HA
 > accent you set the *state* variables you want to move (usually
 > `mush-rgb-state-entity`) to `var(--accent-color-rgb)`. Likewise there is no
@@ -119,7 +119,7 @@ mush-rgb-state-number:       "var(--mush-rgb-blue)"    # number → blue
 mush-rgb-state-humidifier:   "var(--mush-rgb-purple)"  # humidifier → purple
 ```
 
-> **No `mush-rgb-state-switch` exists** (verified against Mushroom 5.2.2).
+> **No `mush-rgb-state-switch` exists** (verified against Mushroom 5.2.2, re-checked in 5.4.0).
 > Switches inherit `mush-rgb-state-entity`. Setting a `state-switch` variable
 > has no effect at all — do not generate it.
 
@@ -165,7 +165,7 @@ mush-rgb-update-installing: "var(--mush-rgb-blue)"    # installing → blue
 
 > Only the "on" variant carries the `state-` prefix. `mush-rgb-update-off`
 > and `mush-rgb-update-installing` have **no** `state-` segment — an upstream
-> naming inconsistency in Mushroom, confirmed in 5.2.2. Writing
+> naming inconsistency in Mushroom, confirmed in 5.2.2 and 5.4.0. Writing
 > `mush-rgb-state-update-off` has no effect.
 
 **Climate HVAC mode states (8 sub-states):**
