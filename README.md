@@ -181,7 +181,7 @@ All via [HACS](https://hacs.xyz):
 | [Bubble Card Tools](https://github.com/Clooos/Bubble-Card) | Integration | Enables module system |
 | [Streamline Card](https://github.com/brunosabot/streamline-card) | Frontend | Min v0.2.2 |
 | [Sidebar Card](https://github.com/DBuit/sidebar-card) | Frontend | Custom repo — add manually |
-| [Mushroom](https://github.com/piitaya/lovelace-mushroom) | Frontend | Optional — enables chip cards. Verified against v5.2.2 |
+| [Mushroom](https://github.com/piitaya/lovelace-mushroom) | Frontend | Optional — enables chip cards. Verified against v5.4.0 |
 
 Sidebar Card custom repository URL: `https://github.com/DBuit/sidebar-card`
 
@@ -258,7 +258,7 @@ See `references/dashboard-system.md` for the complete architecture and
 ## Version
 
 Current: **v1.8.1** (2026-11-29)  
-Component pins: Bubble Card 3.4.2 · SGCC 4.08 (README-documented) · Advanced History 2.0.1 · Bubble Card Tools 1.0.2 · Streamline Card 0.2.2 · Sidebar Card 0.1.9.9 · HA minimum 2024.3.0 · guidance verified against HA 2026.10
+Component pins: Bubble Card 3.4.2 · SGCC 4.08 (README-documented) · Advanced History 2.2.4 · Bubble Card Tools 1.0.2 · Streamline Card 0.2.2 · Sidebar Card 0.1.9.9 · HA minimum 2024.3.0 · guidance verified against HA 2026.10
 
 See `CHANGELOG.md` for full version history and update triggers.
 

@@ -2,7 +2,7 @@
 # ha-bubble-dashboard skill
 # Covers: choosing a graph card, Statistics Graph Chart Card (SGCC) for
 #         dashboard use, the Advanced History panel, theming and database load.
-# Sources: SGCC README (v4.02-era) and Advanced History README v2.0.1.
+# Sources: SGCC README (v4.02-era) and Advanced History README v2.2.4.
 #          SGCC ships as a minified bundle — see #sgcc-status.
 
 ---
@@ -230,14 +230,15 @@ reasonable choice on a wall panel.
 
 ### Advanced History — the exploration panel
 
-**Advanced History** (integration, HACS default catalogue, v2.0.1 at time of
+**Advanced History** (integration, HACS default catalogue, v2.2.4 at time of
 writing) adds a Home Assistant sidebar *panel* that keeps the familiar History
 workflow but renders with SGCC. It can also optionally replace the native
 history graph inside entity More Info dialogs.
 
 **Dependency chain — install in this order:**
 1. Statistics Graph Chart Card **v3.32+** via HACS (v4.02+ for multiple
-   panels, which need independent Energy Date Sync collections).
+   panels, which need independent Energy Date Sync collections; v4.03+ for
+   embedded state-history strips).
 2. Advanced History via HACS → Integrations, then restart HA.
 3. Settings → Devices & services → Add integration → *Advanced History*.
 
@@ -258,7 +259,28 @@ Capabilities worth knowing when making that offer: native target picker across
 areas/devices/entities, multiple independent panels, dual Y axes, Energy-style
 date navigation and period comparison, state timelines, per-target attribute
 selection, saved bookmarks synced per user, undo/redo, and visual editing of
-the current chart through the SGCC editor.
+the current chart through the SGCC editor. Climate, humidifier and water-heater
+entities show current and target values automatically, and entity dialogs'
+*Show more* links can optionally open in a reusable *More-Info* tab (2.2.x).
+
+**Explore first, then pin (2.1.0+).** A graph's ⋮ menu offers *Add current
+panel to dashboard*. It opens HA's native add-to-dashboard flow (dashboard and
+view picker, preview, normal edit permissions) and exports every graph in the
+active panel as an independent `custom:statistics-graph-chart-card` snapshot —
+entities, attributes, colours, axes, comparisons and grouping included. Cards
+exported together share a new date-picker group, so their card-native pickers
+stay in sync. The snapshot does not link back to the panel and later panel
+changes do not touch it; panel-only values (`energy_date_sync`, timeline
+heights, temporary grid sizing) are stripped. Deselected targets export as
+`enabled: false`, or with *Hide entities on load* as `enabled: true` +
+`auto_hide: true`. If the native flow cannot open, the panel shows copyable
+YAML (a vertical stack when there are two graphs).
+
+This is the recommended path when a user wants a graph on the Activity view
+but cannot say exactly which: explore in the panel, then pin the one that
+proved useful — instead of Claude hand-writing SGCC YAML for a guess. Place the
+exported cards per `dashboard-system.md#view-activity`; card options and
+theming are in `#sgcc-dashboard-use`.
 
 **Scope boundary.** Configuring the panel, its card defaults, and its bookmarks
 happens in its own UI and YAML — this skill points users to it and explains

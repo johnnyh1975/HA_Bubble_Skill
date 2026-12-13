@@ -17,7 +17,7 @@ metadata:
   ha_checked: "2026.10"       # guidance verified against HA release notes
   mushroom: "5.4.0"           # verified against Mushroom source
   sgcc: "4.08"                # README-documented — minified bundle, version string readable
-  advanced_history: "2.0.1"
+  advanced_history: "2.2.4"
 ---
 
 # HA Dashboard UX
