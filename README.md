@@ -47,12 +47,13 @@ ha-bubble-dashboard/
 │   ├── colour-intelligence-ref.md      ← palette recipes, WCAG checks, advisory flow
 │   ├── css-theme-ref.md                ← full HA/Bubble var() chain catalogue
 │   ├── graphs-ref.md                   ← graph card decision guide, SGCC, Advanced History panel
-│   ├── eval-set.md                     ← behavioural regression tests (21 prompts + criteria)
+│   ├── eval-set.md                     ← behavioural regression tests (29 prompts + criteria)
 │   ├── dashboard-system.md             ← 5-view architecture, workflow, native-first check, device profiles, masonry migration, wall-panel hardening, view scaffolds
 │   ├── health-check-ref.md             ← YAML audit: parse steps, finding categories, output format
+│   ├── installation-ref.md             ← install order, optional components, Streamline limits
 │   ├── module-authoring-ref.md         ← Bubble Card module editor: field catalog, object selector, sharing format
 │   ├── mushroom-theme-ref.md           ← Mushroom ↔ HA integration, chip cards, template chip
-│   ├── recipes-extended.md             ← room pop-up patterns (security, vacuum, bathroom…) + Recipes 1–6
+│   ├── recipes-extended.md             ← Recipe 0 scaffold, room pop-up patterns (security, vacuum, bathroom…) + Recipes 1–6
 │   ├── recipes-5view.md                ← Recipes 7–14: 5-view scaffold + per-view card YAML
 │   ├── sidebar-ref.md                  ← all options, menu config, known issues
 │   ├── streamline-ref.md               ← template anatomy, variable syntax, JS keys, delivery format
@@ -173,15 +174,15 @@ For claude.ai Projects or any setup where you upload files as project knowledge:
 
 ## Required HA components
 
-All via [HACS](https://hacs.xyz):
+Install from **Settings → Marketplace** (HA 2026.11+, where HACS is built in) or [HACS](https://hacs.xyz) on older versions:
 
 | Component | Type | Notes |
 |-----------|------|-------|
 | [Bubble Card](https://github.com/Clooos/Bubble-Card) | Frontend | Min v3.2.0 |
-| [Bubble Card Tools](https://github.com/Clooos/Bubble-Card) | Integration | Enables module system |
+| [Bubble Card Tools](https://github.com/Clooos/Bubble-Card-Tools) | Integration | Enables module system |
 | [Streamline Card](https://github.com/brunosabot/streamline-card) | Frontend | Min v0.2.2 |
-| [Sidebar Card](https://github.com/DBuit/sidebar-card) | Frontend | Custom repo — add manually |
-| [Mushroom](https://github.com/piitaya/lovelace-mushroom) | Frontend | Optional — enables chip cards. Verified against v5.2.2 |
+| [Sidebar Card](https://github.com/DBuit/sidebar-card) | Frontend | Not in the catalogue — add by link |
+| [Mushroom](https://github.com/piitaya/lovelace-mushroom) | Frontend | Optional — enables chip cards. Verified against v5.4.0 |
 
 Sidebar Card custom repository URL: `https://github.com/DBuit/sidebar-card`
 
@@ -257,8 +258,8 @@ See `references/dashboard-system.md` for the complete architecture and
 
 ## Version
 
-Current: **v1.8.1** (2026-11-29)  
-Component pins: Bubble Card 3.4.2 · SGCC 4.08 (README-documented) · Advanced History 2.0.1 · Bubble Card Tools 1.0.2 · Streamline Card 0.2.2 · Sidebar Card 0.1.9.9 · HA minimum 2024.3.0 · guidance verified against HA 2026.10
+Current: **v1.9.0** (2026-12-13)  
+Component pins: Bubble Card 3.4.3 · SGCC 2026.12.2 (source-verified) · Advanced History 2.2.4 · Bubble Card Tools 1.1.1 · Streamline Card 0.2.2 · Sidebar Card 0.1.9.9 · HA minimum 2024.3.0 · guidance verified against HA 2026.12
 
 See `CHANGELOG.md` for full version history and update triggers.
 

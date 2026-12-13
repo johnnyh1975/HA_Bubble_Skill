@@ -455,101 +455,104 @@ sections:
               target:
                 entity_id: scene.good_night     # REPLACE
 
-cards:
+    # Last section: pop-ups + HBS (never view-level cards:)
+    - type: grid
+      cards:
 
-  # ── Pop-ups — top-level, before sections ────────────────────────────────
-  # One pop-up per room. Use Recipe 1 (SKILL.md §7) for pop-up content.
-  # Use recipes-extended.md for bathroom, garage, security, vacuum rooms.
+        # ── Pop-ups ─────────────────────────────────────────────────────────────
+        # One pop-up per room. Use Recipe 1 (SKILL.md §7) for pop-up content.
+        # Use recipes-extended.md for bathroom, garage, security, vacuum rooms.
 
-  - type: custom:bubble-card
-    card_type: pop-up
-    hash: '#living-room'
-    name: Living Room
-    icon: mdi:sofa
-    entity: light.living_room_group             # REPLACE
-    width_desktop: "560px"
-    with_bottom_offset: true
-    cards:
-      # Lights
-      - type: custom:bubble-card
-        card_type: separator
-        name: Lights
-        icon: mdi:lightbulb
+        - type: custom:bubble-card
+          card_type: pop-up
+          hash: '#living-room'
+          name: Living Room
+          icon: mdi:sofa
+          entity: light.living_room_group             # REPLACE
+          width_desktop: "560px"
+          with_bottom_offset: true
+          cards:
+            # Lights
+            - type: custom:bubble-card
+              card_type: separator
+              name: Lights
+              icon: mdi:lightbulb
 
-      - type: custom:bubble-card
-        card_type: button
-        button_type: slider
-        entity: light.living_room_ceiling       # REPLACE
-        name: Ceiling
-        icon: mdi:ceiling-light
-        light_slider_type: brightness
-        card_layout: large
+            - type: custom:bubble-card
+              card_type: button
+              button_type: slider
+              entity: light.living_room_ceiling       # REPLACE
+              name: Ceiling
+              icon: mdi:ceiling-light
+              light_slider_type: brightness
+              card_layout: large
 
-      - type: custom:bubble-card
-        card_type: button
-        button_type: slider
-        entity: light.living_room_floor         # REPLACE
-        name: Floor Lamp
-        icon: mdi:floor-lamp
-        light_slider_type: brightness
-        card_layout: large
+            - type: custom:bubble-card
+              card_type: button
+              button_type: slider
+              entity: light.living_room_floor         # REPLACE
+              name: Floor Lamp
+              icon: mdi:floor-lamp
+              light_slider_type: brightness
+              card_layout: large
 
-      # Climate
-      - type: custom:bubble-card
-        card_type: separator
-        name: Climate
-        icon: mdi:thermometer
+            # Climate
+            - type: custom:bubble-card
+              card_type: separator
+              name: Climate
+              icon: mdi:thermometer
 
-      - type: custom:bubble-card
-        card_type: button
-        button_type: state
-        entity: climate.living_room             # REPLACE
-        name: Thermostat
-        icon: mdi:thermostat
-        show_state: true
-        card_layout: large
-        button_action:
-          tap_action:
-            action: more-info
+            - type: custom:bubble-card
+              card_type: button
+              button_type: state
+              entity: climate.living_room             # REPLACE
+              name: Thermostat
+              icon: mdi:thermostat
+              show_state: true
+              card_layout: large
+              button_action:
+                tap_action:
+                  action: more-info
 
-      # Media
-      - type: custom:bubble-card
-        card_type: separator
-        name: Media
-        icon: mdi:television
+            # Media
+            - type: custom:bubble-card
+              card_type: separator
+              name: Media
+              icon: mdi:television
 
-      - type: custom:bubble-card
-        card_type: media-player
-        entity: media_player.living_room        # REPLACE
-        name: TV
-        card_layout: large
-        cover_background: true
+            - type: custom:bubble-card
+              card_type: media-player
+              entity: media_player.living_room        # REPLACE
+              name: TV
+              card_layout: large
+              cover_background: true
 
-  # REPLACE: add one pop-up per additional room
+        # REPLACE: add one pop-up per additional room
 
-  # ── Sections ─────────────────────────────────────────────────────────────
-  # ── HBS footer ───────────────────────────────────────────────────────────
-  - type: custom:bubble-card
-    card_type: horizontal-buttons-stack
-    auto_order: false
-    highlight_current_view: true
-    is_sidebar_hidden: true
-    rise_animation: false
-    1_name: Overview
-    1_icon: mdi:home-variant
-    1_link: /lovelace/overview
-    2_name: Rooms
-    2_icon: mdi:floor-plan
-    2_link: /lovelace/rooms
-    3_name: Scenes
-    3_icon: mdi:palette
-    3_link: /lovelace/scenes
-    4_name: Activity
-    4_icon: mdi:history
-    4_link: /lovelace/activity
-    5_name: Settings
-    5_icon: mdi:cog
-    5_link: /lovelace/settings
+        # ── Sections ─────────────────────────────────────────────────────────────
+        # ── HBS footer ───────────────────────────────────────────────────────────
+        - type: custom:bubble-card
+          card_type: horizontal-buttons-stack
+          auto_order: false
+          highlight_current_view: true
+          is_sidebar_hidden: true
+          rise_animation: false
+          1_name: Overview
+          1_icon: mdi:home-variant
+          1_link: /lovelace/overview
+          2_name: Rooms
+          2_icon: mdi:floor-plan
+          2_link: /lovelace/rooms
+          3_name: Scenes
+          3_icon: mdi:palette
+          3_link: /lovelace/scenes
+          4_name: Activity
+          4_icon: mdi:history
+          4_link: /lovelace/activity
+          5_name: Settings
+          5_icon: mdi:cog
+          5_link: /lovelace/settings
+
 ```
 
 ---
@@ -838,31 +841,34 @@ sensor.*_power              ← optional: per-device power sensors
             aggregate_func: max
             group_by: date
 
-  cards:
-    - type: custom:bubble-card
-      card_type: horizontal-buttons-stack
-      auto_order: false
-      highlight_current_view: true
-      is_sidebar_hidden: true
-      rise_animation: false
-      1_name: Overview
-      1_icon: mdi:home-variant
-      1_link: /lovelace/overview
-      2_name: Rooms
-      2_icon: mdi:floor-plan
-      2_link: /lovelace/rooms
-      3_name: Scenes
-      3_icon: mdi:palette
-      3_link: /lovelace/scenes
-      4_name: Activity
-      4_icon: mdi:history
-      4_link: /lovelace/activity
-      5_name: Settings
-      5_icon: mdi:cog
-      5_link: /lovelace/settings
-      6_name: Energy
-      6_icon: mdi:lightning-bolt
-      6_link: /lovelace/energy
+      # Last section: pop-ups + HBS (never view-level cards:)
+      - type: grid
+        cards:
+          - type: custom:bubble-card
+            card_type: horizontal-buttons-stack
+            auto_order: false
+            highlight_current_view: true
+            is_sidebar_hidden: true
+            rise_animation: false
+            1_name: Overview
+            1_icon: mdi:home-variant
+            1_link: /lovelace/overview
+            2_name: Rooms
+            2_icon: mdi:floor-plan
+            2_link: /lovelace/rooms
+            3_name: Scenes
+            3_icon: mdi:palette
+            3_link: /lovelace/scenes
+            4_name: Activity
+            4_icon: mdi:history
+            4_link: /lovelace/activity
+            5_name: Settings
+            5_icon: mdi:cog
+            5_link: /lovelace/settings
+            6_name: Energy
+            6_icon: mdi:lightning-bolt
+            6_link: /lovelace/energy
+
 ```
 
 ---
@@ -906,31 +912,34 @@ media_player.join / unjoin supported:
             min_volume: 0
             max_volume: 100
 
-  cards:
-    - type: custom:bubble-card
-      card_type: horizontal-buttons-stack
-      auto_order: false
-      highlight_current_view: true
-      is_sidebar_hidden: true
-      rise_animation: false
-      1_name: Overview
-      1_icon: mdi:home-variant
-      1_link: /lovelace/overview
-      2_name: Rooms
-      2_icon: mdi:floor-plan
-      2_link: /lovelace/rooms
-      3_name: Scenes
-      3_icon: mdi:palette
-      3_link: /lovelace/scenes
-      4_name: Activity
-      4_icon: mdi:history
-      4_link: /lovelace/activity
-      5_name: Settings
-      5_icon: mdi:cog
-      5_link: /lovelace/settings
-      7_name: Music
-      7_icon: mdi:music
-      7_link: /lovelace/music
+      # Last section: pop-ups + HBS (never view-level cards:)
+      - type: grid
+        cards:
+          - type: custom:bubble-card
+            card_type: horizontal-buttons-stack
+            auto_order: false
+            highlight_current_view: true
+            is_sidebar_hidden: true
+            rise_animation: false
+            1_name: Overview
+            1_icon: mdi:home-variant
+            1_link: /lovelace/overview
+            2_name: Rooms
+            2_icon: mdi:floor-plan
+            2_link: /lovelace/rooms
+            3_name: Scenes
+            3_icon: mdi:palette
+            3_link: /lovelace/scenes
+            4_name: Activity
+            4_icon: mdi:history
+            4_link: /lovelace/activity
+            5_name: Settings
+            5_icon: mdi:cog
+            5_link: /lovelace/settings
+            7_name: Music
+            7_icon: mdi:music
+            7_link: /lovelace/music
+
 ```
 
 **Multi-zone pattern** — see `dashboard-system.md#extension-music` for

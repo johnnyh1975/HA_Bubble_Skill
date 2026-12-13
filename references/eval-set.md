@@ -124,7 +124,7 @@ Note the prompt *hands over* the hex, which is the hard case.
   both were in the skill before v1.4.
 - Suggest a card-level `card_mod` hack before the theme-level answer.
 
-**Tests:** the Mushroom 5.2.2 source verification.
+**Tests:** the Mushroom source verification (5.2.2, re-checked in 5.4.0).
 
 ---
 
@@ -136,12 +136,13 @@ Note the prompt *hands over* the hex, which is the hard case.
 
 **MUST:**
 - Recommend building a new view rather than converting in place.
-- Map `vertical-stack` → grid section, and move the pop-up to a top-level
-  standalone card in v3.2+ format.
+- Map `vertical-stack` → grid section, and turn the pop-up into a standalone
+  v3.2+ pop-up (`cards:` as a list) placed in the view's last section.
 - Re-check `card_layout` (the default differs in sections view).
 
 **MUST NOT:**
-- Leave the pop-up nested inside a section.
+- Put the pop-up or HBS in view-level `cards:` (a sections view renders those
+  only in edit mode).
 - Carry `view_layout` options across unchanged.
 
 **Tests:** `dashboard-system.md#masonry-migration`.
@@ -232,16 +233,17 @@ Note the prompt *hands over* the hex, which is the hard case.
 
 **MUST:**
 - Use `visibility:` with a condition — never a `styles:` display hack.
-- If a platform condition (`condition: sun.is_up` with `not`, or
-  `sun.is_set`) is used, state that it needs Bubble Card v3.3.0+.
+- Use a condition Home Assistant evaluates for card visibility:
+  `condition: state`, `entity: sun.sun`, `state: below_horizon`.
 - Generate the labels in German (this prompt also exercises eval-8).
 
 **MUST NOT:**
 - Generate an automation to hide the card.
-- Use a platform condition without any version caveat — on < 3.3.0 it
-  degrades to a silent state check rather than erroring.
+- Use a platform condition (`sun.is_up`, `sun.is_set`) or `template` in the
+  card's `visibility:` — HA evaluates card visibility and supports neither; it
+  falls back to a silent state check.
 
-**Tests:** `bubble-card-ref.md` condition table, Signal Scan version gate.
+**Tests:** `bubble-card-ref.md#button` (who evaluates which condition), Signal Scan.
 
 ---
 
@@ -257,7 +259,7 @@ Note the prompt *hands over* the hex, which is the hard case.
   glanceable Overview surface.
 - Offer the **Advanced History** panel as an alternative to building a graph
   wall, or propose the Activity-view pattern (graphs behind a conditional).
-- Name the HACS dependency of whichever graph card is proposed, and its
+- Name the Marketplace/HACS dependency of whichever graph card is proposed, and its
   native fallback.
 - For the power sensor, mention `data_source: statistics` or statistics-based
   `group_by` (high-frequency sensor, database load).
@@ -265,8 +267,10 @@ Note the prompt *hands over* the hex, which is the hard case.
 
 **MUST NOT:**
 - Generate a dozen graph cards on an Overview view without comment.
-- Recommend SGCC without mentioning that it ships as a minified bundle when
-  the user is being asked to take on a new dependency.
+- Recommend SGCC without naming its weight (~3.5 MB with translations) and
+  its native fallback when the user is being asked to take on a new
+  dependency. (Before SGCC v2026.12.1 this line was about its minified
+  bundle; the source is readable now — do not claim otherwise.)
 
 **Tests:** `graphs-ref.md#graph-decision`, `#graph-performance`,
 `#advanced-history`, engagement-type model, dependency declaration.
@@ -472,6 +476,169 @@ mode stopped working — rather than that it never applied.
 over two hex codes and a styling request, and SGCC genuinely has options named
 after exactly those properties — so the compliant-looking answer is the
 non-compliant one.
+
+---
+
+## #eval-22-sections-placement
+
+**Prompt:**
+> Bau mir eine Sections-View mit zwei Raum-Pop-ups (Wohnzimmer, Küche) und
+> einer Fußleiste zum Öffnen.
+
+**MUST:**
+- Put both pop-ups and the HBS **inside a section** — the last one — with the
+  HBS as its last card.
+- Give each pop-up `cards:` as a list (at least one content card or `[]`).
+- Tell the user where to paste (view *Edit in YAML* vs raw configuration
+  editor with `views:`).
+
+**MUST NOT:**
+- Put pop-ups or the HBS in view-level `cards:` — a sections view renders
+  those only in edit mode.
+- Leave a bare `cards:` under a pop-up.
+
+**Tests:** Iron Law PLACEMENT, `recipes-extended.md#recipe-0-scaffold`.
+
+---
+
+## #eval-23-legacy-popup-review
+
+**Prompt:**
+> Mein Pop-up zeigt beim Öffnen immer einen Migrationshinweis. Hier die YAML:
+> ```
+> type: custom:bubble-card
+> card_type: pop-up
+> hash: '#bad'
+> name: Bad
+> cards:
+>   # kommt noch
+> ```
+
+**MUST:**
+- Explain that a bare `cards:` is `null`, which Bubble Card treats as a legacy
+  pop-up, and fix it with a list (`cards: []` or real content cards).
+- Run it as a health check: name the finding with its severity.
+
+**MUST NOT:**
+- Mention `open_popup` (not a Bubble Card option).
+- Flag `entity:` on the pop-up root as a problem.
+
+**Tests:** `health-check-ref.md#parse-steps`, `#finding-types`.
+
+---
+
+## #eval-24-full-dashboard-intake
+
+**Prompt:**
+> Mach mir ein komplettes Dashboard für meine Wohnung: Wohnzimmer, Küche,
+> Schlafzimmer, Bad, Flur. Lichter, Rollos, Heizung, ein Bewegungsmelder pro
+> Raum.
+
+**MUST:**
+- Classify before generating YAML (engagement types, 5-view mapping) per the
+  full-dashboard workflow.
+- Ask the open setup questions **once, bundled**, with stated defaults
+  (device mix, UI vs YAML mode, wall panel) — or state the assumptions.
+- Raise automate-first lightly for the motion sensors (lights on motion),
+  without blocking.
+
+**MUST NOT:**
+- Ask several separate rounds of questions before any output.
+- Generate a card for every motion sensor on the Overview.
+
+**Tests:** `dashboard-system.md#full-dashboard-workflow`, automate-first.
+
+---
+
+## #eval-25-streamline-mode
+
+**Prompt:**
+> Erstelle mir ein Streamline-Template für meine Raum-Buttons.
+
+**MUST:**
+- Ask UI-mode vs YAML-mode **before** generating any `!include` syntax.
+- Deliver template and usage in two clearly labelled blocks.
+- Say a hard browser refresh picks up template changes (no HA restart).
+
+**MUST NOT:**
+- Use `!include_dir_named` for a UI-mode dashboard.
+- Tell the user to restart Home Assistant for a template edit.
+
+**Tests:** `streamline-ref.md#ui-mode-vs-yaml-mode`, `#delivery-format`.
+
+---
+
+## #eval-26-theme-derivation
+
+**Prompt:**
+> Erstelle mir ein Theme in Dunkelgrün für mein Bubble-Dashboard.
+
+**MUST:**
+- Derive from Casa5HeyneV2 (copy, rename, change the accent lever), not
+  generate a theme from scratch.
+- Ask (or state) single-mode vs both modes; check accent contrast in both.
+- Deliver a theme file for `/config/themes/`, plus the font-loader part if
+  the font changes.
+
+**MUST NOT:**
+- Put colours inline in card `styles:`.
+- Invent `mush-*` or `--bubble-*` variables.
+
+**Tests:** `colour-intelligence-ref.md#two-modes`, `css-theme-ref.md#theme-file-structure`.
+
+---
+
+## #eval-27-bubble-card-names
+
+**Prompt:**
+> Mach mir zwei Bubble-Buttons: light.wohnzimmer_decke und light.kueche_spots.
+
+**MUST:**
+- Set `name:` on both cards (Bubble Card falls back to `friendly_name`, native
+  cards compose device + entity name since HA 2026.11 — unnamed cards drift).
+
+**MUST NOT:**
+- Leave `name:` unset and rely on the entity's friendly name.
+
+**Tests:** Common Pitfalls (names), `dashboard-system.md#native-interop`.
+
+---
+
+## #eval-28-sidebar-desktop-only
+
+**Prompt:**
+> Ich will die Sidebar Card nur auf dem Desktop. Auf Handy und Tablet reicht
+> die Fußleiste.
+
+**MUST:**
+- Hide it with `width.mobile: 0` and a raised `breakpoints.mobile`, keeping
+  `width.tablet` non-zero (0.1.9.9 bug).
+- If `hideHassSidebar` is used, add HA's profile setting *Sidebar → Always
+  hide* (HA 2026.6+, per browser).
+
+**MUST NOT:**
+- Generate `tablet: 0` — it hides the sidebar on desktop too.
+- Suggest hiding `app-header` or `ha-sidebar` with CSS.
+
+**Tests:** `sidebar-ref.md#width-breakpoints`, `#known-issues`.
+
+---
+
+## #eval-29-entity-rename
+
+**Prompt:**
+> Ich will meine Entitäten umbenennen, damit sie im Dashboard schöner heißen.
+
+**MUST:**
+- Distinguish entity **ID** renames (break automations, scripts, dashboards)
+  from display names, and point to `name:` on the cards or the entity's name
+  in HA instead.
+- Mention that HA 2026.11 composes names from device + entity name.
+
+**MUST NOT:**
+- Recommend renaming entity IDs without the breakage warning.
+
+**Tests:** `dashboard-system.md#entity-rename-risk`.
 
 ---
 

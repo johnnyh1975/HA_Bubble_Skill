@@ -1,8 +1,12 @@
 # ============================================================
-# TEST DASHBOARD — ha-bubble-dashboard skill v1.8.1
+# TEST DASHBOARD — ha-bubble-dashboard skill v1.9.0
 # ============================================================
 # A complete, importable Lovelace dashboard assembling all
 # core recipes (0–5) into a working single view.
+#
+# STRUCTURE: everything lives in sections:. Pop-ups and the HBS
+# are in the LAST section — a sections view renders view-level
+# cards: only in edit mode, so they would never open there.
 #
 # USAGE MODE — two options:
 #
@@ -20,8 +24,8 @@
 # Option B — UI-mode Lovelace (most users, default HA setup):
 #   1. In HA: Settings → Dashboards → + Add dashboard → Empty dashboard
 #   2. Open the new dashboard → ⋮ → Edit dashboard → ⋮ → Raw config editor
-#   3. Delete all existing content, paste the VIEWS section below
-#      (everything from "title:" to end of file)
+#   3. Delete all existing content and paste this whole file
+#      (it starts with views:)
 #   4. Save. No restart needed.
 #
 # ENTITIES TO REPLACE (search for # REPLACE in this file):
@@ -41,238 +45,257 @@
 #   binary_sensor.bedroom_motion    → bedroom motion sensor
 # ============================================================
 
-title: Test Dashboard
-path: test-dashboard
-type: sections
-max_columns: 3
+views:
+  - title: Test Dashboard
+    path: test-dashboard
+    type: sections
+    max_columns: 3
+    sections:
 
-# ── Pop-ups — always top-level, before sections ──────────────
-# These are hidden by default and opened by the HBS footer buttons.
-cards:
+      - type: grid
+        column_span: 3
+        cards:
+          - type: custom:bubble-card
+            card_type: sub-buttons
+            hide_main_background: true
+            sub_button:
+              bottom:
+                - name: Status
+                  buttons_layout: inline
+                  justify_content: flex-start
+                  group:
+                    - entity: sensor.living_room_temperature  # REPLACE
+                      show_state: true
+                      show_icon: true
+                      icon: mdi:thermometer
+                      fill_width: false
+                      show_background: true
+                      show_name: false
+                    - entity: sensor.living_room_humidity     # REPLACE
+                      show_state: true
+                      show_icon: true
+                      icon: mdi:water-percent
+                      fill_width: false
+                      show_background: true
+                      show_name: false
+                    - entity: binary_sensor.living_room_motion # REPLACE
+                      show_name: true
+                      name: Motion
+                      show_state: false
+                      show_icon: true
+                      fill_width: false
+                      show_background: true
+                      state_background: true
+                    - entity: person.alice                    # REPLACE
+                      show_name: true
+                      show_state: false
+                      show_icon: true
+                      fill_width: false
+                      show_background: true
+                      state_background: true
 
-  # Recipe 1: Room pop-up — lights, cover, climate
-  - type: custom:bubble-card
-    card_type: pop-up
-    hash: '#living-room'                   # REPLACE: match HBS 1_link below
-    name: Living Room                      # REPLACE: your room name
-    icon: mdi:sofa
-    entity: light.living_room_group        # REPLACE
-    width_desktop: "560px"
-    with_bottom_offset: true
-    cards:
-      - type: custom:bubble-card
-        card_type: separator
-        name: Lights
-        icon: mdi:lightbulb-group
-      - type: custom:bubble-card
-        card_type: button
-        button_type: slider
-        entity: light.living_room_ceiling  # REPLACE
-        name: Ceiling
-        icon: mdi:ceiling-light
-        card_layout: large
-        light_slider_type: brightness
-      - type: custom:bubble-card
-        card_type: button
-        button_type: switch
-        entity: light.living_room_floor_lamp # REPLACE
-        name: Floor Lamp
-        icon: mdi:floor-lamp
-        card_layout: large
-      - type: custom:bubble-card
-        card_type: separator
-        name: Cover
-        icon: mdi:blinds
-      - type: custom:bubble-card
-        card_type: cover
-        entity: cover.living_room_blinds   # REPLACE (or remove this section)
-        name: Blinds
-        card_layout: large
-      - type: custom:bubble-card
-        card_type: separator
-        name: Climate
-        icon: mdi:thermometer
-      - type: custom:bubble-card
-        card_type: climate
-        entity: climate.living_room        # REPLACE (or remove this section)
-        name: Thermostat
-        card_layout: large
-        state_color: true
-        step: 0.5
+      # Row 2: Room nav button (2 cols) + climate (1 col)
+      - type: grid
+        column_span: 2
+        cards:
+          - type: custom:bubble-card
+            card_type: button
+            button_type: name
+            name: Living Room                  # REPLACE
+            icon: mdi:sofa
+            entity: light.living_room_group    # REPLACE
+            card_layout: large
+            button_action:
+              tap_action:
+                action: navigate
+                navigation_path: '#living-room' # REPLACE: match pop-up hash above
 
-  - type: grid
-    column_span: 3
-    cards:
-      - type: custom:bubble-card
-        card_type: sub-buttons
-        hide_main_background: true
-        sub_button:
-          bottom:
-            - name: Status
-              buttons_layout: inline
-              justify_content: flex-start
-              group:
-                - entity: sensor.living_room_temperature  # REPLACE
+      - type: grid
+        column_span: 1
+        cards:
+          - type: custom:bubble-card   # Recipe 4: climate with HVAC mode
+            card_type: climate
+            entity: climate.living_room        # REPLACE
+            name: Thermostat
+            card_layout: large
+            state_color: true
+            step: 0.5
+            sub_button:
+              main:
+                - name: Mode
+                  select_attribute: hvac_modes
+                  show_arrow: true
+                  show_icon: false
                   show_state: true
-                  show_icon: true
-                  icon: mdi:thermometer
-                  fill_width: false
-                  show_background: true
-                  show_name: false
-                - entity: sensor.living_room_humidity     # REPLACE
-                  show_state: true
-                  show_icon: true
-                  icon: mdi:water-percent
-                  fill_width: false
-                  show_background: true
-                  show_name: false
-                - entity: binary_sensor.living_room_motion # REPLACE
-                  show_name: true
-                  name: Motion
-                  show_state: false
-                  show_icon: true
-                  fill_width: false
-                  show_background: true
-                  state_background: true
-                - entity: person.alice                    # REPLACE
-                  show_name: true
-                  show_state: false
-                  show_icon: true
-                  fill_width: false
-                  show_background: true
-                  state_background: true
+                  state_background: false
+                  show_background: false
 
-  # Row 2: Room nav button (2 cols) + climate (1 col)
-  - type: grid
-    column_span: 2
-    cards:
-      - type: custom:bubble-card
-        card_type: button
-        button_type: name
-        name: Living Room                  # REPLACE
-        icon: mdi:sofa
-        entity: light.living_room_group    # REPLACE
-        card_layout: large
-        button_action:
-          tap_action:
-            action: navigate
-            navigation_path: '#living-room' # REPLACE: match pop-up hash above
+      # Row 3: Recipe 3 — media player with album art
+      - type: grid
+        column_span: 3
+        cards:
+          - type: custom:bubble-card
+            card_type: media-player
+            entity: media_player.living_room_speaker # REPLACE
+            name: Speaker
+            card_layout: large
+            cover_background: true
+            show_state: true
 
-  - type: grid
-    column_span: 1
-    cards:
-      - type: custom:bubble-card   # Recipe 4: climate with HVAC mode
-        card_type: climate
-        entity: climate.living_room        # REPLACE
-        name: Thermostat
-        card_layout: large
-        state_color: true
-        step: 0.5
-        sub_button:
-          main:
-            - name: Mode
-              select_attribute: hvac_modes
-              show_arrow: true
-              show_icon: false
-              show_state: true
-              state_background: false
-              show_background: false
+      # ────────────────────────────────────────────────────────────
+      # Row 4 — coverage rows.
+      # These exist so the file works as a smoke test: every documented
+      # card type renders at least once. Delete them if you only want
+      # the core recipes.
+      # ────────────────────────────────────────────────────────────
+      - type: grid
+        column_span: 3
+        cards:
+          - type: custom:bubble-card
+            card_type: separator
+            name: Coverage check
 
-  # Row 3: Recipe 3 — media player with album art
-  - type: grid
-    column_span: 3
-    cards:
-      - type: custom:bubble-card
-        card_type: media-player
-        entity: media_player.living_room_speaker # REPLACE
-        name: Speaker
-        card_layout: large
-        cover_background: true
-        show_state: true
+      - type: grid
+        column_span: 2
+        cards:
+          - type: custom:bubble-card   # cover with tilt (needs Bubble Card 3.2.5+)
+            card_type: cover
+            entity: cover.venetian_blinds      # REPLACE — must support tilt
+            name: Venetian blinds
+            card_layout: large
+            icon_open: mdi:blinds-horizontal
+            icon_close: mdi:blinds-horizontal-closed
+            tilt_buttons: top
+            # Slider drives the tilt angle rather than the position:
+            cover_slider_type: tilt_position
+            # If the entity reports no tilt support, the tilt controls simply
+            # do not render — that is expected, not a YAML error.
 
-  # ────────────────────────────────────────────────────────────
-  # Row 4 — coverage rows.
-  # These exist so the file works as a smoke test: every documented
-  # card type renders at least once. Delete them if you only want
-  # the core recipes.
-  # ────────────────────────────────────────────────────────────
-  - type: grid
-    column_span: 3
-    cards:
-      - type: custom:bubble-card
-        card_type: separator
-        name: Coverage check
+      - type: grid
+        column_span: 1
+        cards:
+          - type: custom:bubble-card   # select card
+            card_type: select
+            entity: input_select.scene_selector # REPLACE
+            name: Scene
+            icon: mdi:palette
+            show_state: true
 
-  - type: grid
-    column_span: 2
-    cards:
-      - type: custom:bubble-card   # cover with tilt (needs Bubble Card 3.2.5+)
-        card_type: cover
-        entity: cover.venetian_blinds      # REPLACE — must support tilt
-        name: Venetian blinds
-        card_layout: large
-        icon_open: mdi:blinds-horizontal
-        icon_close: mdi:blinds-horizontal-closed
-        tilt_buttons: top
-        # Slider drives the tilt angle rather than the position:
-        cover_slider_type: tilt_position
-        # If the entity reports no tilt support, the tilt controls simply
-        # do not render — that is expected, not a YAML error.
+      - type: grid
+        column_span: 2
+        cards:
+          - type: custom:bubble-card   # calendar card
+            card_type: calendar
+            entities:
+              - entity: calendar.family        # REPLACE
+                color: accent                  # colour NAME, never a hex
+            days: 7
+            limit: 5
+            show_end: true
+            show_progress: true
+            show_place: true
 
-  - type: grid
-    column_span: 1
-    cards:
-      - type: custom:bubble-card   # select card
-        card_type: select
-        entity: input_select.scene_selector # REPLACE
-        name: Scene
-        icon: mdi:palette
-        show_state: true
+      - type: grid
+        column_span: 1
+        cards:
+          - type: custom:bubble-card   # empty-column placeholder
+            card_type: empty-column
 
-  - type: grid
-    column_span: 2
-    cards:
-      - type: custom:bubble-card   # calendar card
-        card_type: calendar
-        entities:
-          - entity: calendar.family        # REPLACE
-            color: accent                  # colour NAME, never a hex
-        days: 7
-        limit: 5
-        show_end: true
-        show_progress: true
-        show_place: true
+      # ── Last section: pop-ups (Recipe 1, 0×0 cells) + HBS (Recipe 2) ──
+      - type: grid
+        column_span: 3
+        cards:
+        # Recipe 1: Room pop-up — lights, cover, climate
+        - type: custom:bubble-card
+          card_type: pop-up
+          hash: '#living-room'                   # REPLACE: match HBS 1_link below
+          name: Living Room                      # REPLACE: your room name
+          icon: mdi:sofa
+          entity: light.living_room_group        # REPLACE
+          width_desktop: "560px"
+          with_bottom_offset: true
+          cards:
+            - type: custom:bubble-card
+              card_type: separator
+              name: Lights
+              icon: mdi:lightbulb-group
+            - type: custom:bubble-card
+              card_type: button
+              button_type: slider
+              entity: light.living_room_ceiling  # REPLACE
+              name: Ceiling
+              icon: mdi:ceiling-light
+              card_layout: large
+              light_slider_type: brightness
+            - type: custom:bubble-card
+              card_type: button
+              button_type: switch
+              entity: light.living_room_floor_lamp # REPLACE
+              name: Floor Lamp
+              icon: mdi:floor-lamp
+              card_layout: large
+            - type: custom:bubble-card
+              card_type: separator
+              name: Cover
+              icon: mdi:blinds
+            - type: custom:bubble-card
+              card_type: cover
+              entity: cover.living_room_blinds   # REPLACE (or remove this section)
+              name: Blinds
+              card_layout: large
+            - type: custom:bubble-card
+              card_type: separator
+              name: Climate
+              icon: mdi:thermometer
+            - type: custom:bubble-card
+              card_type: climate
+              entity: climate.living_room        # REPLACE (or remove this section)
+              name: Thermostat
+              card_layout: large
+              state_color: true
+              step: 0.5
+        - type: custom:bubble-card
+          card_type: pop-up
+          hash: '#kitchen'
+          name: Kitchen
+          icon: mdi:chef-hat
+          width_desktop: "560px"
+          cards:
+            - type: custom:bubble-card
+              card_type: button
+              entity: light.kitchen_group            # REPLACE
+              name: Lights
+              button_type: slider
+        - type: custom:bubble-card
+          card_type: pop-up
+          hash: '#bedroom'
+          name: Bedroom
+          icon: mdi:bed
+          width_desktop: "560px"
+          cards:
+            - type: custom:bubble-card
+              card_type: button
+              entity: light.bedroom_group            # REPLACE
+              name: Lights
+              button_type: slider
 
-  - type: grid
-    column_span: 1
-    cards:
-      - type: custom:bubble-card   # empty-column placeholder
-        card_type: empty-column
-
-  # HBS footer — Recipe 2: always the last entry in cards:
-  - type: custom:bubble-card
-    card_type: horizontal-buttons-stack
-    auto_order: true
-    highlight_current_view: true
-    is_sidebar_hidden: true
-    1_name: Living Room                      # REPLACE
-    1_icon: mdi:sofa
-    1_link: '#living-room'                   # REPLACE: match pop-up hash above
-    1_entity: light.living_room_group        # REPLACE
-    1_pir_sensor: binary_sensor.living_room_motion # REPLACE
-    2_name: Kitchen                          # REPLACE
-    2_icon: mdi:chef-hat
-    2_link: '#kitchen'
-    2_entity: light.kitchen_group            # REPLACE
-    2_pir_sensor: binary_sensor.kitchen_motion     # REPLACE
-    3_name: Bedroom                          # REPLACE
-    3_icon: mdi:bed
-    3_link: '#bedroom'
-    3_entity: light.bedroom_group            # REPLACE
-    3_pir_sensor: binary_sensor.bedroom_motion     # REPLACE
-
-# ── Sections — the visible card grid ─────────────────────────
-# sections: is a sibling of cards:, not nested inside it.
-sections:
-
-  # Row 1: Full-width sensor chip bar (Recipe 5)
+          # HBS footer — Recipe 2: last card of the last section
+        - type: custom:bubble-card
+          card_type: horizontal-buttons-stack
+          auto_order: true
+          highlight_current_view: true
+          1_name: Living Room                      # REPLACE
+          1_icon: mdi:sofa
+          1_link: '#living-room'                   # REPLACE: match pop-up hash above
+          1_entity: light.living_room_group        # REPLACE
+          1_pir_sensor: binary_sensor.living_room_motion # REPLACE
+          2_name: Kitchen                          # REPLACE
+          2_icon: mdi:chef-hat
+          2_link: '#kitchen'
+          2_entity: light.kitchen_group            # REPLACE
+          2_pir_sensor: binary_sensor.kitchen_motion     # REPLACE
+          3_name: Bedroom                          # REPLACE
+          3_icon: mdi:bed
+          3_link: '#bedroom'
+          3_entity: light.bedroom_group            # REPLACE
+          3_pir_sensor: binary_sensor.bedroom_motion     # REPLACE

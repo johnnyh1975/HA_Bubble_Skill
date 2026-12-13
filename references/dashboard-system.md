@@ -65,6 +65,10 @@ that says a motion-triggered light does not need a card.
 | Generic "everything" dashboard | Native Home dashboard — may be enough |
 | Combined battery state of charge for a storage system | Energy dashboard's combined battery level, capacity-weighted (HA 2026.8+) |
 | A clock card with the date under the time | Native clock card — it does dates now (HA 2026.8+) |
+| A hand-maintained section per device or per entity type (all lights, all batteries) | **Automatic sections** — *Common controls*, *Device*, *Entities* pick their own cards and update when devices change (HA 2026.11+). "Convert to manual section" turns one into editable cards |
+| A Bubble/Mushroom alert chip that turns red and pulses | **Alert badge** (HA 2026.11+) |
+| A timer countdown built from sub-buttons and templates | **Timer list card** — live countdown with add-time, pause, cancel (HA 2026.12+) |
+| A gauge with colour bands faked by severity or card-mod | Native gauge **custom segments** with colour and label (HA 2026.12+) |
 
 **Tone:** always Advisory. Present the native option, state the trade-off,
 and let the user decide. Never refuse to build the custom version.
@@ -109,9 +113,12 @@ Always present. Links to view paths, not pop-up hashes. Fixed order —
 # At root of dashboard YAML — Sidebar Card config
 sidebar:
   width:
-    mobile: 0
-    tablet: 0
-    desktop: 20          # only appears on desktop
+    mobile: 0          # hidden up to the mobile breakpoint
+    tablet: 20         # NEVER 0 — 0.1.9.9 then hides it on desktop too
+    desktop: 20
+  breakpoints:
+    mobile: 1024       # ≤ 1024 px: hidden (phones and tablets)
+    tablet: 1025       # collapses the tablet range; > 1025 px: desktop
   digitalClock: true
   date: true
   dateFormat: "dddd, D MMMM"
@@ -438,6 +445,12 @@ mush-chip-font-size:           "0.35em"
 These points are advisory and mostly outside YAML generation scope — raise
 them when a wall-panel or kiosk profile is selected, then let the user decide.
 
+**Check the panel's browser first (HA 2026.11+).** The frontend now needs
+Chrome 67 / Safari 15.4 / Firefox 98 or newer and shows a launch-screen
+message otherwise. Old iPads and iPhones, and Fire tablets or kiosk browsers
+(Fully Kiosk) on an old WebView, are the usual casualties — no dashboard
+design fixes that; a WebView update or different hardware does.
+
 **Display protection:**
 - OLED / AMOLED panels: prefer a dark single-mode theme and avoid static
   high-contrast elements that never move (large white chip bars, permanent
@@ -448,7 +461,7 @@ them when a wall-panel or kiosk profile is selected, then let the user decide.
 
 **Kiosk behaviour:**
 - Hiding the HA header and sidebar on a fixed display is usually done with
-  the community `kiosk-mode` frontend module (HACS) or the kiosk settings of
+  the community `kiosk-mode` frontend module (Marketplace) or the kiosk settings of
   Fully Kiosk Browser on Android panels. Both are outside this skill's YAML
   scope — name them, don't configure them.
 - Use a dedicated non-admin HA user for the panel: it prevents accidental
@@ -483,6 +496,13 @@ centred on the dashboard rather than on the viewport.
   hide the sidebar by changing that same variable, so they now cooperate by
   construction. v3.4.2 additionally fixed those cards drifting off-centre
   after the sidebar was expanded, collapsed or hidden (#2641).
+- **Modal layout (narrow screen, or sidebar set to always hidden), v3.4.3+:**
+  HA unsets `--ha-sidebar-width` there, but some frontend modules
+  (custom-sidebar) set it back to size their own drawer, which shifted every
+  fixed card by a sidebar nobody could see (#2669). Bubble Card now pins
+  `--bubble-content-inline-start: 0px` on HA's modal host — so in modal
+  layout a theme value for that variable is overridden, which is the correct
+  offset there anyway.
 - **Below 2026.6:** the token was `--mdc-drawer-width`, a width that never
   said whether the sidebar was *visible*. A theme or kiosk mod still defining
   it offset a pop-up by a sidebar nobody could see — 256 px to the right, which
@@ -492,7 +512,8 @@ centred on the dashboard rather than on the viewport.
 
 If a panel still shows off-centre fixed cards, the override is to set
 `--bubble-content-inline-start` in the theme — but only on HA 2026.6+, where
-nothing overwrites it. See `css-theme-ref.md#bubble-vars`.
+nothing overwrites it, and only for the docked-sidebar layout (in modal layout
+v3.4.3+ forces it to 0). With custom-sidebar, update to v3.4.3 first. See `css-theme-ref.md#bubble-vars`.
 
 ---
 
@@ -506,17 +527,17 @@ new dashboards.
 ```
 view (type: sections, max_columns: N)
   │
-  ├── cards:                     ← top-level cards (pop-ups + HBS live here)
-  │     ├── [pop-up card]        ← must be top-level, NEVER inside sections
-  │     ├── [pop-up card]
-  │     ├── sections:            ← the visible grid
-  │     │     ├── section        ← column_span controls width
-  │     │     │     └── cards: [...]
-  │     │     ├── section
-  │     │     │     └── cards: [...]
-  │     │     └── section
-  │     │           └── cards: [...]
-  │     └── [HBS footer card]    ← must be LAST top-level card
+  └── sections:                  ← EVERYTHING lives here
+        ├── section              ← column_span controls width
+        │     └── cards: [...]
+        ├── section
+        │     └── cards: [...]
+        └── section  (last)      ← pop-ups + HBS
+              ├── [pop-up card]  ← 0×0 cell, takes no space
+              ├── [pop-up card]
+              └── [HBS footer]   ← last card; position: fixed
+
+  (no view-level cards: — a sections view renders them only in edit mode)
 ```
 
 **column_span rules (with max_columns: 3):**
@@ -619,7 +640,7 @@ old view stays functional throughout.
 **Step 1 — take stock of the old view:**
 - Pop-ups: any format — old stack-based pop-ups must also migrate to the
   v3.2+ standalone format (`bubble-card-ref.md#version-compat`).
-- HBS footer: note its position — it moves to last top-level card.
+- HBS footer: note its position — it moves to the last card of the last section.
 - `vertical-stack` / `horizontal-stack` groupings — these become sections.
 - Conditional cards — unchanged, they work identically in sections.
 
@@ -631,8 +652,8 @@ old view stays functional throughout.
 | `vertical-stack` group | One grid section containing the same cards |
 | `horizontal-stack` (≤2 cards) | Cards side-by-side in a grid section |
 | `horizontal-stack` (3+ cards) | Split — wrapping is unpredictable on mobile |
-| Pop-up inside a stack | Standalone pop-up, top-level `cards:` entry |
-| HBS anywhere | Last top-level `cards:` entry |
+| Pop-up inside a stack | Standalone pop-up (`cards:` list) in the last section |
+| HBS anywhere | Last card of the last section |
 | `view_layout` options | Remove — replaced by `column_span` / `max_columns` |
 
 **Step 3 — re-check `card_layout`.** In sections view, Bubble Cards default
@@ -643,6 +664,42 @@ rather than carrying old values blindly.
 **Step 4 — set `max_columns`** per the device-type profile, then verify with
 the §8 pre-output checklist. Layout problems after migration:
 `troubleshooting-ref.md#sections-layout-issues`.
+
+---
+
+## #accessibility
+
+### Accessibility — limits and mitigations
+
+**Screen readers and keyboard navigation — know the limits.**
+Bubble Card builds its controls from styled `div` elements rather than native
+form controls. This has consequences worth stating plainly rather than
+papering over:
+- Sliders are not `<input type="range">`, so they expose no value or role to
+  assistive technology and cannot be operated with arrow keys.
+- Tap targets are `div`s with click handlers — they are generally not in the
+  tab order, so a Bubble-only dashboard is difficult to operate without a
+  pointing device.
+- Pop-ups are hash-routed overlays, not native dialogs. Focus is not trapped
+  inside them and the browser Back button, not Escape, is the reliable exit.
+
+**What to do about it.** No card option fixes this — it is architectural.
+So when a user states an accessibility requirement (screen reader use,
+keyboard-only operation, motor impairment), say so honestly and offer the
+mitigation rather than generating a dashboard that will not work for them:
+- Native HA tile, heading and area cards *do* use accessible controls
+  (`#native-interop`) — use them for anything that must be operable by
+  keyboard or screen reader, and keep Bubble Card for the visual layer.
+  HA is actively investing here: 2026.7 added status indicators that don't
+  rely on colour alone, and 2026.9 made charts a real focus stop — arrow keys
+  walk the data points, a live region announces each value, and an audio tone
+  tracks the curve. A custom graph card has none of that.
+- Voice (Assist) is often the strongest path: it bypasses the UI entirely,
+  which is why the `name:` alignment rule above matters more, not less.
+- Automate the interaction away where possible — the automate-first principle
+  is itself an accessibility strategy.
+
+Never claim a generated Bubble dashboard is WCAG-conformant (SKILL.md §2).
 
 ---
 
@@ -659,6 +716,18 @@ read the standard HA theme variables the theme already defines — card
 background, `ha-card-border-radius`, primary/secondary text colours, the font
 stack and the state colour tokens. A native tile dropped into a Bubble
 dashboard picks up the palette and typography without any extra work.
+
+**Names differ between the two since HA 2026.11.** A native card, badge or
+row without `name:` shows the new composed name (device + entity name, area
+where needed); Bubble Card 3.4.3 still falls back to the entity's
+`friendly_name` (`getName()` in its source). The same entity can carry two
+different labels side by side, and HA 2026.12 changed `friendly_name` for
+Matter and ZHA entities, so unnamed Bubble cards can relabel themselves on an
+update. **Set `name:` on every generated Bubble card.** On native cards the
+name can be composed instead of typed — `name: {type: entity}` shows just
+the entity part, which reads best inside an area-grouped section. In Jinja,
+use `entity_name()`, `device_name()`, `area_name()`: `friendly_name` is
+slated for deprecation.
 
 **What does NOT apply to native cards:** `--bubble-*` variables, Bubble Card
 modules, and Bubble `styles:` blocks. Do not attempt to restyle native cards
@@ -742,11 +811,10 @@ for this view's card YAML. Do not reconstruct it from this section.
 
 **Structure:**
 ```
-[Pop-ups]                      ← top-level cards, before sections
 [Full-width chip bar]          ← active room summary
 [Room button grid]             ← 2-column, large cards
 [Quick actions bar]            ← full-width, bottom of sections
-[HBS footer]                   ← last top-level card
+[Last section: pop-ups + HBS]  ← pop-ups take no space; HBS last
 ```
 
 **Copy-paste YAML:** `recipes-5view.md#recipe-9-rooms` — the single source
@@ -756,7 +824,7 @@ reconstruct it from this section.
 **Component design notes:**
 
 - One `card_layout: large` button per room, tap navigates to the room's
-  pop-up hash. Pop-ups are top-level `cards:` entries — never inside sections.
+  pop-up hash. Pop-ups live in the view's last section — never in view-level `cards:`.
 - Room pop-up content follows Recipe 1 and the room-type patterns in
   `recipes-extended.md` (security, vacuum, bathroom, garage, office…).
 - This is the only view where brief-interaction controls live — Overview
@@ -1032,11 +1100,14 @@ Design rationale and helper requirements: `#view-scenes`.
                   show_icon: false
                   show_background: false
 
-  cards:
-    # HBS footer
-    - type: custom:bubble-card
-      card_type: horizontal-buttons-stack
-      # ... (see #navigation-layer)
+      # Last section: pop-ups + HBS (never view-level cards:)
+      - type: grid
+        cards:
+          # HBS footer
+          - type: custom:bubble-card
+            card_type: horizontal-buttons-stack
+            # ... (see #navigation-layer)
+
 ```
 
 **ha-yaml handoff for Scenes view:**
@@ -1154,14 +1225,12 @@ a separate anchor so the design notes above can be read without loading it.
 
 Design rationale and helper requirements: `#view-activity`.
 
-> **Graph card choice — ask, don't assume.** This scaffold is written with
-> `custom:mini-graph-card`, but that is a placeholder, not a recommendation.
-> Ask what the user already has installed and substitute per
-> `graphs-ref.md#graph-decision`: the native `history-graph` needs no
-> dependency at all, and if SGCC is already in the setup, use it in
-> `sparkline: true` mode rather than adding a second graph dependency. Whatever is chosen, the graphs stay hidden
-> behind the conditional until the event card is tapped: this view is
-> deep-engagement content, not a wall of charts.
+> **Graph card choice — ask, don't assume.** `custom:mini-graph-card` here is
+> a placeholder. Ask what is installed and substitute per
+> `graphs-ref.md#graph-decision`: native `history-graph` needs no dependency;
+> if SGCC is already in, use its `sparkline: true` instead of a second graph
+> card. Either way the graphs stay behind the conditional until the event
+> card is tapped — deep-engagement content, not a wall of charts.
 
 **Complete Activity view scaffold:**
 ```yaml
@@ -1460,11 +1529,14 @@ Design rationale and helper requirements: `#view-activity`.
               line_width: 2
               fill: false
 
-  cards:
-    # HBS footer
-    - type: custom:bubble-card
-      card_type: horizontal-buttons-stack
-      # ... (see #navigation-layer)
+      # Last section: pop-ups + HBS (never view-level cards:)
+      - type: grid
+        cards:
+          # HBS footer
+          - type: custom:bubble-card
+            card_type: horizontal-buttons-stack
+            # ... (see #navigation-layer)
+
 ```
 
 **Fallback — use this if template sensors are not yet set up:**
@@ -1718,11 +1790,14 @@ Settings / Maintenance = what needs action now (below threshold, overdue, offlin
                 action: navigate
                 navigation_path: /config/integrations
 
-  cards:
-    # HBS footer
-    - type: custom:bubble-card
-      card_type: horizontal-buttons-stack
-      # ... (see #navigation-layer)
+      # Last section: pop-ups + HBS (never view-level cards:)
+      - type: grid
+        cards:
+          # HBS footer
+          - type: custom:bubble-card
+            card_type: horizontal-buttons-stack
+            # ... (see #navigation-layer)
+
 ```
 
 ---
@@ -1883,11 +1958,14 @@ If using the HA Energy integration, these are available automatically.
             aggregate_func: max
             group_by: date
 
-  cards:
-    # HBS footer
-    - type: custom:bubble-card
-      card_type: horizontal-buttons-stack
-      # ... (see #navigation-layer)
+      # Last section: pop-ups + HBS (never view-level cards:)
+      - type: grid
+        cards:
+          # HBS footer
+          - type: custom:bubble-card
+            card_type: horizontal-buttons-stack
+            # ... (see #navigation-layer)
+
 ```
 
 ---
@@ -1998,45 +2076,48 @@ Check platform documentation before generating group control cards.
                     - media_player.kitchen
                     - media_player.bedroom
 
-  cards:
+      # Last section: pop-ups + HBS (never view-level cards:)
+      - type: grid
+        cards:
 
-    # ── Zone pop-ups — top-level ─────────────────────────────
-    - type: custom:bubble-card
-      card_type: pop-up
-      hash: '#zone-living-room'
-      name: Living Room
-      icon: mdi:sofa
-      width_desktop: "560px"
-      with_bottom_offset: true
-      cards:
-        - type: custom:bubble-card
-          card_type: separator
-          name: Living Room Audio
-          icon: mdi:speaker
+          # ── Zone pop-ups ──────────────────────────────────────────
+          - type: custom:bubble-card
+            card_type: pop-up
+            hash: '#zone-living-room'
+            name: Living Room
+            icon: mdi:sofa
+            width_desktop: "560px"
+            with_bottom_offset: true
+            cards:
+              - type: custom:bubble-card
+                card_type: separator
+                name: Living Room Audio
+                icon: mdi:speaker
 
-        - type: custom:bubble-card
-          card_type: media-player
-          entity: media_player.living_room      # REPLACE
-          name: Living Room
-          card_layout: large
-          cover_background: true
-          show_state: true
-          min_volume: 0
-          max_volume: 100
-          sub_button:
-            main:
-              - name: Source
-                select_attribute: source
-                show_arrow: true
+              - type: custom:bubble-card
+                card_type: media-player
+                entity: media_player.living_room      # REPLACE
+                name: Living Room
+                card_layout: large
+                cover_background: true
                 show_state: true
-                show_background: false
+                min_volume: 0
+                max_volume: 100
+                sub_button:
+                  main:
+                    - name: Source
+                      select_attribute: source
+                      show_arrow: true
+                      show_state: true
+                      show_background: false
 
-    # REPLACE: add one pop-up per zone
+          # REPLACE: add one pop-up per zone
 
-    # HBS footer
-    - type: custom:bubble-card
-      card_type: horizontal-buttons-stack
-      # ... (see #navigation-layer)
+          # HBS footer
+          - type: custom:bubble-card
+            card_type: horizontal-buttons-stack
+            # ... (see #navigation-layer)
+
 ```
 
 ---

@@ -2,7 +2,7 @@
 # ha-bubble-dashboard skill — Phase 3
 # Covers: all card types, CSS variables, JS template API,
 #         module workflow, version compatibility.
-# Source: Bubble Card v3.4.2 source tree (src/) + release notes v3.0–v3.4.2
+# Source: Bubble Card v3.4.3 source tree (src/) + release notes v3.0–v3.4.3
 
 ---
 
@@ -19,10 +19,11 @@
 | v3.2.3 | Smart entity/card suggestions in the editor (HA 2026.6 integration, editor UX only). `close_action` now fires only on manual pop-up close, not during navigation between pop-ups — fixes nested pop-up navigation. Fixed pop-up header background-color leaking onto child cards. Fixed pop-ups staying visible on iOS due to an HA 2026.5.x sections-layout DOM change. | No YAML changes. If troubleshooting nested-pop-up navigation, confirm the user is on v3.2.3+. |
 | v3.2.4 | **Standalone pop-ups nested inside `vertical-stack` / `vertical-stack-in-card` now work correctly** (create, edit, remove, duplicate, move) — this pattern was broken/unreliable in v3.2.0–v3.2.3. Editor now shows an explicit "Nested pop-ups are not supported" warning card if a pop-up is placed inside another pop-up's own `cards:` block (this was always unsupported, just silent before). Improved module-editor object selector for module developers (groups, conditionals, variants — editor UI only, not YAML-facing). Various perf/cleanup fixes for pop-up DOM lifecycle. | If a recipe wraps a Bubble pop-up inside `vertical-stack`/`vertical-stack-in-card`, note it requires v3.2.4+. Never generate a pop-up nested inside another pop-up's `cards:` — this remains unsupported at every version. |
 | v3.2.5 | **Cover tilt support** — new `tilt_buttons` (position or `hidden`), `open_tilt_service`, `close_tilt_service` on the cover card, `cover_slider_type: tilt_position` on cover sliders and slider sub-buttons. Editor shows the tilt panel only when the entity reports `OPEN_TILT`/`CLOSE_TILT`/`SET_TILT_POSITION`. Pop-ups inside `grid`/masonry layout boundaries no longer hide the shared `hui-card`; improved pop-up shell detach on leaving editor mode. | Purely additive. Tilt YAML requires v3.2.5+ — on older versions the options are ignored. |
-| v3.3.0 | **Platform conditions** — HA's own `domain.name` conditions (`sun.is_up`, `motion.is_detected`, `climate.is_heating`… 141 total) now evaluate client-side in `visibility:`. **`grid_options`** supported for native sections sizing. **Editor translations moved** — the `translations/` folder is gone; dictionaries now sit beside `bubble-card.js` as `bubble-card-<lang>.json`. Dropdown component rewritten with HA 2026.3+ frontend detection (`ha-picker-field`). Legacy `style_templates:` auto-migrates to `modules:`. | Additive for YAML. **Manual installs must delete the old `translations/` folder** and copy the new JSON files; HACS handles it automatically. Platform conditions require v3.3.0+ — on older versions they silently degrade to a state check. |
+| v3.3.0 | **Platform conditions** — HA's own `domain.name` conditions (`sun.is_up`, `motion.is_detected`, `climate.is_heating`… 141 total) now evaluate client-side in **Bubble-evaluated** conditions — sub-button `visibility`, pop-up `trigger`, style templates. Not in a card's own `visibility:`, which Home Assistant evaluates. **`grid_options`** supported for native sections sizing. **Editor translations moved** — the `translations/` folder is gone; dictionaries now sit beside `bubble-card.js` as `bubble-card-<lang>.json`. Dropdown component rewritten with HA 2026.3+ frontend detection (`ha-picker-field`). Legacy `style_templates:` auto-migrates to `modules:`. | Additive for YAML. **Manual installs must delete the old `translations/` folder** and copy the new JSON files; HACS handles it automatically. Platform conditions require v3.3.0+ and only work where Bubble Card evaluates the condition (sub-buttons, pop-up trigger, styles). |
 | v3.4.0 | **`state_content`** — one list replaces `show_state`, `show_attribute`, `attribute`, `show_last_changed` and `show_last_updated`, matching how HA writes its tile card and badges. **Home Assistant (Jinja2) templates** now work in `name`, `icon`, sub-button `name` and inside `state_content` items, alongside the existing JS `${ }` templates in `styles:`. **`popup_style: home-assistant`** — a third pop-up style that reproduces the whole more-info dialog, not just its header. Large render-performance rework (render gate, deferred card updates, lazy editor previews). | Additive and backward-compatible: the five legacy keys keep working and are read into the same list. **But opening a card in the visual editor rewrites them to `state_content` on save.** Generate `state_content` for v3.4.0+ and the legacy keys below it. |
 | v3.4.1 | **`slide_to_close`** on pop-ups — `true` (default) / `header` / `false`. Sub-button icons and text pick light or dark by **measured WCAG contrast** against the background they actually paint, replacing a luminance threshold; new `--bubble-sub-button-light-text-color`. Release of a swipe continues at the speed of the finger. Fixes v3.4.0 regressions: a pop-up header left on screen after navigating back, the dashboard shifting sideways when a pop-up opens. | Additive. `slide_to_close` is ignored on older versions, so the gesture stays enabled there — a pop-up you need undismissable needs v3.4.1+. If you had written a `styles:` override to force a dark icon on a light sub-button, **remove it** on v3.4.1+: the card now decides, and the override fights it. |
 | v3.4.2 | **Four new dropdown lists** — `fan_speed_list` (vacuum), `activity_list` (remote), `direction` (fan), `alarm_modes` (alarm panel, with an in-menu keypad when a code is needed). **`popup_style: home-assistant` now takes the full more-info sheet height on mobile** unless `popup_mode: adaptive-dialog`. **Calendar: tapping an event opens HA's event dialog** (description + location) and `event_action.tap_action` now defaults to `more-info`; the card also subscribes to the event list, so edits to any event show at once. `subButtonState[]` indexing fixed (#2165). Legacy pop-ups in a `grid` card are migratable and inherit the container's placement and `visibility:`. Memory leak on slider sub-buttons fixed. HA 2026.10 duplicate-user condition worked around. Old-Safari dropdown fix (#2663). | **Behaviour change on upgrade:** an existing `popup_style: home-assistant` pop-up with no `popup_mode` becomes full-height on mobile — add `popup_mode: adaptive-dialog` to keep it content-height. `event_action` left unset now makes events tappable; set `event_action: {tap_action: {action: none}}` to keep them inert. Everything else is additive. |
+| v3.4.3 | **Bug-fix release for HA 2026.11** — no YAML key and no `--bubble-*` variable added or removed (source-diffed). Fixes on HA 2026.11: pop-ups opening behind their own backdrop (unclickable), adding/editing cards in the pop-up editor doing nothing, Cut/Copy/Paste of pop-up cards. Also: closing a pop-up opened from another page now stays on its view (#2673); header sub-button icon no longer vanishes on load (#2675); no spurious legacy-migration notice for pop-ups built by `custom:streamline-card` (#2677); fixed cards no longer off-centre when a frontend module such as custom-sidebar hides the sidebar (#2669); HA's own charts (pan/pinch-zoom since HA 2026.11) and a fullscreen card inside a pop-up no longer trigger slide-to-close. | **On HA 2026.11+ this is the minimum** — below it pop-ups are unusable. No YAML change on upgrade. |
 
 > **Card order inside a pop-up affects how fast it feels.** Since v3.4.0 a
 > large pop-up renders only enough leading cards to fill the first viewport
@@ -37,14 +38,16 @@
 > used control sits below the fold makes the user wait for hydration before
 > they can touch it.
 
-> **Why pop-ups must be top-level cards, mechanically.** A pop-up suspends the
-> layout cell (`hui-card`) that hosts it so it reserves no height in the view.
-> A pop-up placed directly inside a grid, masonry or `layout-card` container
-> has no cell of its own — the nearest one wraps the whole view, and suspending
-> that would collapse every card. Bubble Card therefore treats a layout or view
-> host as a boundary and suspends nothing, so the pop-up reserves visible empty
-> space in the layout. This is the mechanism behind the placement rule, not
-> just a convention.
+> **Where a pop-up lives, mechanically.** In a **sections** view a pop-up goes
+> *inside a section*. There each card has its own `hui-card` cell; the pop-up
+> reports a 0×0 grid size (`getLayoutOptions`) and collapses that cell, so it
+> takes no space. View-level `cards:` are **not rendered at all** in a
+> sections view outside edit mode (`hui-sections-view` shows them only as a
+> greyed "imported cards" preview) — a pop-up there never connects, never
+> registers its hash, and never opens. The "layout boundary" in Bubble Card's
+> code is about `masonry-layout`, `grid-layout`, `layout-card` and `*-view`
+> hosts, which give a card no cell of its own — not about a section's
+> `type: grid`. Verified against HA frontend 20261125.5 and Bubble Card 3.4.3.
 
 **Always generate v3.2+ formats.** Never generate the pre-v3.2 pop-up pattern (separate stack + pop-up card at the top of a view). Never reference `bubble-pop-up-fix.js`. Never nest a `card_type: pop-up` inside another pop-up's `cards:` block — always unsupported, and v3.2.4+ surfaces an explicit editor warning for it.
 
@@ -63,8 +66,8 @@
 
 ### Pop-up card — v3.2+ standalone format
 
-Pop-ups are **top-level cards** in a view. They are hidden by default and
-opened by navigating to their `hash`. Content cards are defined inside the
+Pop-ups sit **in a section** (the last; `recipes-extended.md#recipe-0-scaffold`),
+open via `hash`, and need `cards:` as a **list** — bare `cards:` = legacy. Content cards are defined inside the
 pop-up using the `cards:` key — not in a surrounding stack.
 
 ```yaml
@@ -76,7 +79,8 @@ name: Living Room
 icon: mdi:sofa
 entity: light.living_room       # optional — colours header by light state
 width_desktop: "560px"
-with_bottom_offset: true        # required when HBS footer is present
+popup_mode: fit-content
+with_bottom_offset: true        # read only by fit-content/adaptive-dialog/HA style
 cards:
   - type: custom:bubble-card
     card_type: separator
@@ -126,7 +130,7 @@ button_action:
 | `popup_style` | string | `bubble` | `bubble` / `classic` / `home-assistant` (v3.4.0+). `classic` borrows HA's more-info **header**; `home-assistant` reproduces the whole dialog — geometry, surface and header. On < 3.4.0 an unknown value falls back to `bubble`, so a `home-assistant` pop-up silently looks like a Bubble one. |
 | `popup_mode` | string | `default` | `default` / `fit-content` / `centered` / `adaptive-dialog`. **With `popup_style: home-assistant` only two of them are read** — see the mode table below. |
 | `with_bottom_offset` | boolean | false | Add bottom offset — set true when an HBS footer is present. Read with `popup_mode: fit-content`, `adaptive-dialog`, **and with `popup_style: home-assistant` in any mode** (v3.4.2+), because that style is a sheet on a narrow screen whatever its mode says. |
-| `slide_to_close` | boolean / string | `true` | **v3.4.1+.** `true` — swipe down anywhere in the pop-up to close. `header` — only a swipe starting on the header closes it, so a map, a chart or a scrollable list inside the pop-up can be dragged freely. `false` — off. Ignored below v3.4.1, where the gesture is always on. |
+| `slide_to_close` | boolean / string | `true` | **v3.4.1+.** `true` — swipe down anywhere in the pop-up to close. `header` — only a swipe starting on the header closes it, so a map, a chart or a scrollable list inside the pop-up can be dragged freely. `false` — off. Ignored below v3.4.1, where the gesture is always on. Exempt anyway: HA's own sliders and `ha-map`, plus (v3.4.3+) HA's own charts and fullscreen cards. **Custom cards are not** — SGCC, ApexCharts, vacuum maps and scrollable lists need `header`. |
 | `full_width_on_mobile` | boolean | false | Expand to full width on mobile (use with `centered` mode) |
 | `width_desktop` | string | `100%` | Width on desktop, e.g. `560px` |
 | `margin_top_mobile` | string | — | Top margin on mobile, e.g. `-56px` if header hidden |
@@ -497,21 +501,24 @@ visibility:
     state: "on"
 ```
 
-**Supported condition types:**
+**Who evaluates the condition decides what is supported.** A card's own
+`visibility:` is evaluated by **Home Assistant** (`hui-card`), not by Bubble
+Card. Sub-button `visibility` and pop-up `trigger` are evaluated by **Bubble
+Card's** own port. Checked against HA frontend 20261125.5
+(`checkConditionsMet`) and Bubble Card 3.4.3 (`tools/validate-condition.js`):
 
-| Condition | Example |
-|-----------|---------|
-| `state` | Show when entity has a specific state |
-| `numeric_state` | Show when entity value above/below a threshold |
-| `screen` | Show only on mobile or desktop |
-| `user` | Show only for specific HA users |
-| `and` | All conditions must pass |
-| `or` | Any condition must pass |
-| `not` | Inverts the nested conditions |
-| `time` | Time-of-day / weekday windows |
-| `location` | Person or device_tracker in a zone |
-| `template` | Jinja2 template evaluating truthy |
-| `view_columns` | Show depending on the view's column count |
+| Condition | Card `visibility:` (HA) | Sub-button `visibility` / pop-up `trigger` (Bubble) |
+|-----------|---|---|
+| `state`, `numeric_state` | ✅ | ✅ |
+| `screen`, `user`, `time`, `location`, `view_columns` | ✅ | ✅ |
+| `and`, `or`, `not` | ✅ | ✅ |
+| `template` (Jinja) | ❌ falls back to a state check | ✅ |
+| Platform `domain.name` (`sun.is_up` …) | ❌ falls back to a state check | ✅ v3.3.0+ |
+
+An unsupported type in a card's `visibility:` is not an error — HA treats it
+as a `state` condition on a missing entity, and the card shows or hides at the
+wrong times. For "only after sunset" on a card, use
+`condition: state` · `entity: sun.sun` · `state: below_horizon`.
 
 > **Cost note — `time` and `template` conditions in a pop-up header.** Bubble
 > Card skips re-rendering the pop-up header while nothing the header depends on
@@ -526,17 +533,21 @@ visibility:
 > `input_boolean` an automation flips at the time in question costs nothing at
 > rest, and the automate-first principle already points that way.
 
-**Platform conditions (v3.3.0+).** Bubble Card now also evaluates Home
-Assistant's own `domain.name` conditions client-side — the ones the native
-condition builder offers, such as `sun.is_up`, `motion.is_detected`,
-`climate.is_heating`, `lock.is_unlocked`, `zone.in_zone`,
-`select.is_option_selected`. 141 of them are supported.
+**Platform conditions (v3.3.0+, Bubble-evaluated places only).** Bubble Card
+evaluates Home Assistant's own `domain.name` conditions client-side — such as
+`sun.is_up`, `motion.is_detected`, `climate.is_heating`, `lock.is_unlocked`,
+`zone.in_zone`, `select.is_option_selected`; 141 are supported — in sub-button
+`visibility`, pop-up `trigger` and style templates. **Never in a card's own
+`visibility:`** (see the table above).
 
 ```yaml
-# v3.3.0+ — a platform condition, not a Lovelace one
-visibility:
-  - condition: sun.is_up
-    entity_id: sun.sun
+# v3.3.0+ — sub-button visibility, evaluated by Bubble Card
+sub_button:
+  main:
+    - entity: light.terrace
+      visibility:
+        - condition: sun.is_up
+          entity_id: sun.sun
 ```
 
 Prefer them where they express the intent more directly than a `state`
@@ -553,9 +564,9 @@ matching `hvac_action` against a string.
 - Unsupported condition types fall back to being treated as a `state`
   condition and log a console warning — they do not fail loudly.
 
-On Bubble Card < 3.3.0 a platform condition is an unknown type: it degrades to
-a state check and will not behave as intended. Only generate these when the
-user is on v3.3.0+.
+On Bubble Card < 3.3.0 a platform condition is an unknown type there too: it
+degrades to a state check. Only generate these for sub-buttons / triggers, and
+only when the user is on v3.3.0+.
 
 **Use case patterns:**
 ```yaml
@@ -655,7 +666,7 @@ Bottom sub-buttons are indexed first, then main sub-buttons.
 | `show_icon` | boolean | Show icon |
 | `show_attribute` | boolean | Show attribute value |
 | `attribute` | string | Attribute to display |
-| `select_attribute` | string | Opens a dropdown for this list. **Only the fourteen names in `#select-attribute` work** — any other attribute renders an empty dropdown that does nothing, with no error. |
+| `select_attribute` | string | Opens a dropdown for this list. **Only the fourteen names in `#select-attribute` work** — a single-value attribute (`percentage`, `mode`) renders an **empty** dropdown; any other **list** attribute shows its options, but choosing one calls no service (`callSelectService` maps only the fourteen). No error either way. |
 | `fill_width` | boolean | Fill available width (default true for bottom) |
 | `width` | string/number | Custom width (px for main, % for bottom) |
 | `custom_height` | number | Custom height in pixels |
@@ -1139,7 +1150,7 @@ text fields:
 type: custom:bubble-card
 card_type: button
 entity: light.kitchen
-name: "{{ state_attr('light.kitchen','friendly_name') }}"
+name: "{{ area_name('light.kitchen') }} · {{ entity_name('light.kitchen') }}"   # older HA without entity_name(): state_attr(…,'friendly_name')
 icon: "{{ 'mdi:lightbulb' if is_state('light.kitchen','on') else 'mdi:lightbulb-outline' }}"
 ```
 

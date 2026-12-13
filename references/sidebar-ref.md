@@ -15,10 +15,12 @@
 | Issue | Severity | Workaround |
 |-------|----------|------------|
 | `bottomCard` fails intermittently on page refresh (`setConfig is not a function`) | Medium — affects all bottomCard users | Refresh page again; or avoid `bottomCard` for critical content. Use a Bubble Card sub-buttons footer instead. |
-| `showTopMenuOnMobile` behaviour changed in HA 2026.1 following the mobile Home dashboard overhaul | Low–Medium | **Workaround:** set `hideHassSidebar: false` to keep the native HA sidebar visible, then use CSS to hide the native sidebar elements: add `app-header { display: none }` and `ha-sidebar { display: none }` to your theme's `extra_module_url` JS file. Test after each HA update. |
+| `hideHassSidebar: true` leaves an **empty 56/256 px column with a divider** at the start edge (HA 2026.6+, docked HA sidebar) | Medium — visible on every tablet/desktop view | **Set HA's own profile option Sidebar → *Always hide*** on each panel's browser (stored per browser, in `localStorage`). HA then uses its modal drawer and reserves no column. `hideHassSidebar` can stay on. Cause, from the frontend source: HA 2026.6 rebuilt `ha-drawer` on the Web Awesome drawer; Sidebar Card still resets `.mdc-drawer` / `.mdc-drawer-app-content`, which no longer exist, so `.app-content` keeps `padding-inline-start: var(--ha-sidebar-width)`. Theme overrides cannot fix it — HA sets that variable on `home-assistant-main` itself. |
+| `showTopMenuOnMobile` behaviour changed in HA 2026.1 following the mobile Home dashboard overhaul | Low–Medium | Per the 2026.12 source, `hideTopMenu` / `showTopMenuOnMobile` still act on `hui-root`'s `.header`, which exists. Test on the installed version. **Do not** use the old CSS workaround (`app-header { display: none }`, `ha-sidebar { display: none }`): `app-header` no longer exists in `hui-root`, and hiding `ha-sidebar` produces the empty column above. |
 
 **Recommendation for "both equally" device targets:** implement Sidebar Card
-for desktop only via `width: { mobile: 0, tablet: 0, desktop: 20 }`. The HBS
+for desktop only via `width.mobile: 0` and a raised `breakpoints.mobile` (see
+`#width-breakpoints` — `tablet: 0` hides it on desktop too). The HBS
 footer covers mobile navigation — do not rely on Sidebar Card on mobile.
 
 ---
@@ -27,14 +29,17 @@ footer covers mobile navigation — do not rely on Sidebar Card on mobile.
 
 ### Installation and resource setup
 
-Sidebar Card is not in the default HACS catalogue. Add as a custom repository:
+Sidebar Card is not in the default catalogue. Add it by link:
 
-1. HACS → ⋮ → Custom repositories
-2. URL: `https://github.com/DBuit/sidebar-card` → Category: Frontend → Add
-3. Find "Sidebar Card" in HACS → Download
-4. Add resource: Settings → Dashboards → ⋮ → Resources → Add:
-   - URL: `/hacsfiles/sidebar-card/sidebar-card.js`
-   - Type: JavaScript Module
+1. **HA 2026.11+:** Settings → Marketplace → **Add from link** →
+   `https://github.com/DBuit/sidebar-card` → Add (needs a GitHub connection).
+   **Older HA:** HACS → ⋮ → Custom repositories → same URL → Category: Frontend.
+2. Install / Download "Sidebar Card".
+3. Resource: the Marketplace registers it itself as
+   `/local/community/sidebar-card/sidebar-card.js`. With HACS, or with
+   resources managed in YAML, add it yourself — Settings → Dashboards → ⋮ →
+   Resources → JavaScript Module. The old `/hacsfiles/sidebar-card/sidebar-card.js`
+   path keeps working on 2026.11+, so existing setups need no change.
 
 ### Configuration location
 
@@ -44,7 +49,7 @@ wraps the entire dashboard.
 
 ```yaml
 resources:
-  - url: /hacsfiles/sidebar-card/sidebar-card.js
+  - url: /local/community/sidebar-card/sidebar-card.js   # HACS-era: /hacsfiles/sidebar-card/sidebar-card.js
     type: module
 
 sidebar:
@@ -83,7 +88,7 @@ In UI-mode dashboards, add `sidebar:` in the raw configuration editor
 | `breakpoints` | object | — | Override breakpoint sizes |
 | `bottomCard` | object | — | Card rendered at the bottom — see `#bottom-card` |
 | `showTopMenuOnMobile` | boolean | false | Show HA top menu on mobile |
-| `hideHassSidebar` | boolean | false | Hide the HA native left sidebar |
+| `hideHassSidebar` | boolean | false | Hide the HA native left sidebar. **HA 2026.6+: pair with the profile option Sidebar → Always hide**, or an empty column remains (see the status table) |
 | `hideTopMenu` | boolean | false | Hide the HA top menu bar |
 | `hideOnPath` | array | — | Paths where sidebar is hidden, e.g. `/lovelace/camera` |
 | `debug` | boolean | false | Log debug messages to browser console |
@@ -101,8 +106,8 @@ the sidebar (useful for debugging): `http://homeassistant.local:8123/lovelace/ho
 sidebar:
   width:
     mobile: 0        # hidden on mobile (0 = not shown)
-    tablet: 0        # hidden on tablet
-    desktop: 20      # 20% width on desktop
+    tablet: 25       # % width on tablet
+    desktop: 20      # % width on desktop
 
   # Optional — override the breakpoint thresholds (px)
   breakpoints:
@@ -110,14 +115,24 @@ sidebar:
     tablet: 1024     # ≤ 1024px = tablet, > 1024px = desktop
 ```
 
+> **Upstream bug (0.1.9.9): `tablet: 0` also hides the sidebar on desktop.**
+> The desktop branch of `createCSS` tests `width.tablet == 0` instead of
+> `width.desktop` (`sidebar-card.ts` ~l.859), sets `display:none` and still
+> narrows the view — no sidebar, a blank strip. To show it on desktop only,
+> never set `tablet: 0`; collapse the tablet range with the breakpoints
+> instead (pattern below).
+
 **"Both equally" pattern — desktop only:**
 ```yaml
 sidebar:
   width:
-    mobile: 0
-    tablet: 0
+    mobile: 0          # hidden up to the mobile breakpoint
+    tablet: 20         # NEVER 0 — 0.1.9.9 then hides it on desktop too
     desktop: 20
-  hideHassSidebar: true
+  breakpoints:
+    mobile: 1024       # ≤ 1024 px: hidden (phones and tablets)
+    tablet: 1025       # collapses the tablet range; > 1025 px: desktop
+  hideHassSidebar: true       # + HA profile: Sidebar → Always hide (per browser, HA 2026.6+)
   showTopMenuOnMobile: true
 ```
 
@@ -289,18 +304,18 @@ sidebar:
   twelveHourVersion: false
   date: true
   dateFormat: "dddd, D MMMM"
-  hideHassSidebar: true
+  hideHassSidebar: true       # + HA profile: Sidebar → Always hide (per browser, HA 2026.6+)
   hideTopMenu: true
   showTopMenuOnMobile: true
 
   width:
     mobile: 0
-    tablet: 0
+    tablet: 22         # never 0 — see #width-breakpoints
     desktop: 22
 
   breakpoints:
-    mobile: 768
-    tablet: 1024
+    mobile: 1024
+    tablet: 1025
 
   sidebarMenu:
     - action: navigate

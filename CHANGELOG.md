@@ -13,6 +13,12 @@ On each HA minor release, verify before trusting the skill's guidance:
 - [ ] Card-suggestion registration still functioning (HA 2026.6+ picker)
 - [ ] New native dashboard features that extend the `#native-first` table
       (Maintenance/Security dashboards, tile card features, heading card)
+- [ ] Install path and resource paths (Marketplace since 2026.11 —
+      `/local/community/…`, YAML-mode resources, "Add from link")
+- [ ] Default card names: native cards vs Bubble Card's `friendly_name`
+      fallback (diverged in 2026.11)
+- [ ] Sidebar Card's DOM selectors against the frontend source
+      (`ha-drawer` internals changed in 2026.6)
 - [ ] Bubble Card / Streamline / Sidebar / Bubble Card Tools version pins
 
 **When verifying a component release, scan the source tree — not the release
@@ -20,6 +26,119 @@ notes and not the editor schemas alone.** Editor-only scans miss every
 YAML-facing option the editor doesn't surface; a `config.*` grep across
 `src/` is the reliable method. The same applies to CSS variables: check the
 actual `var()` fallback chain in source rather than trusting documentation.
+
+---
+
+## v1.9.0 — 2026-12-13
+
+**Upstream sync to HA 2026.12 and every pinned component, two silent CI
+defects that had hidden the drift, and four long-standing defects in the
+skill's own core guidance found by an independent review.** Minor, not patch: HACS → Marketplace
+changes the install path everywhere, and the Mushroom template card and the
+Advanced History panel export are new routes, not wording.
+
+### Corrections from an independent review (all verified against source)
+- **Pop-up/HBS placement was inverted.** The Iron Law said pop-ups and the
+  HBS belong in view-level `cards:`, never in `sections:`. In a sections view
+  HA renders view-level `cards:` only in edit mode (`hui-sections-view.ts`),
+  so such a pop-up never connects and never opens. They now go into the last
+  section (Bubble gives a pop-up a 0×0 cell). Iron Law, Recipe 0 (moved to
+  `recipes-extended.md#recipe-0-scaffold`), eight view scaffolds, sections
+  anatomy, troubleshooting, health check and eval 6 follow.
+- **`test-dashboard.yaml` was truncated** (`sections: null`, no `views:`).
+  Rebuilt as a complete, importable dashboard.
+- **The recommended desktop-only Sidebar Card config hid it on desktop**
+  (`tablet: 0` hits a 0.1.9.9 bug in the desktop branch). Now
+  `tablet` non-zero + `breakpoints {mobile: 1024, tablet: 1025}`.
+- **Legacy pop-up detection keyed on `open_popup`, which does not exist.**
+  Bubble Card's test is "`cards` is a list"; Recipe 0's bare `cards:` was
+  itself `null` = legacy.
+- **Card `visibility:` is evaluated by HA, not Bubble Card** — platform
+  conditions (`sun.is_up`) and `template` work only in sub-button visibility
+  and pop-up triggers. Eval 11 corrected.
+- Smaller: the slider fill is the class `.bubble-range-fill`, not a variable;
+  `with_bottom_offset` is read only by fit-content / adaptive-dialog / HA
+  style; an unsupported list in `select_attribute` shows options but calls no
+  service; Streamline template edits need a hard refresh, not a restart;
+  Bubble Card 3.4.3 is the minimum on HA 2026.11+.
+
+### Context economy, routing, evals, tooling
+- SKILL.md 16,989 → ~14,450 tokens: Recipe 0, install details (new
+  `installation-ref.md`) and the accessibility detail
+  (`dashboard-system.md#accessibility`) moved out; eval anchor list and two
+  pointer stubs removed. New process-tree routes for styling, actions and
+  Mushroom cards; one bundled setup question with defaults; every delivery
+  names its paste target and an after-paste check.
+- Evals 22–29 for placement, legacy pop-ups, full-dashboard intake,
+  Streamline mode, theme derivation, card names, Sidebar desktop-only and
+  entity renames.
+- `verify.py`: structure check (view-level cards in sections views, pop-ups
+  without a cards list, incomplete test dashboard), banned keys, broader
+  Iron Law (`*_color` keys, CSS hex), source-header vs pin check; templated
+  examples are now parsed (skipped 61 → 22 of 213). `test_verify.py` 19/19.
+  `verify.yml`'s PR token delta compared against zero (wrong path) — fixed.
+
+### CI — why nobody noticed the drift
+- `upstream-drift.yml` never opened an issue. `echo "drift=$?"` after
+  `check_upstream.py | tee` read **tee's** status (always 0). The 2026-12-07
+  run logged Bubble Card, Mushroom and Advanced History as BEHIND and skipped
+  the issue step. Now `${PIPESTATUS[0]}`; exit 2 (API unreachable) fails the
+  job instead of a green run that checked nothing.
+- The `upstream` label passed to `gh issue create` did not exist, so the first
+  real drift issue would have failed as well. The workflow creates it.
+- `check_upstream.py`: Bubble Card Tools is checked against its own repo
+  (it was mapped to Bubble Card's, so 1.0.2 → 1.1.1 went unreported); SGCC is
+  pinned like the rest; the latest version is the highest stable tag across
+  `releases/latest` and up to 100 version-sorted tags.
+
+### Home Assistant 2026.11 / 2026.12 (`ha_checked` 2026.10 → 2026.12)
+- **HACS is the built-in Marketplace (2026.11).** Install steps, "Add from
+  link" for Sidebar Card and SGCC, `/local/community/…` resources
+  (`/hacsfiles/…` still works), YAML-mode resources not auto-added — across
+  SKILL.md, seven references and the README.
+- **Default names diverged (2026.11).** Native cards compose device + entity
+  names; Bubble Card 3.4.3 still falls back to `friendly_name` (`getName()`),
+  which 2026.12 changed for Matter and ZHA. New rule: always set `name:` on
+  Bubble cards. Jinja example uses `area_name()` / `entity_name()`.
+- Frontend minimum browsers (wall-panel hardening); controls follow
+  `primary-color` (2026.12); `#native-first` gains automatic sections, alert
+  badge, timer list card, gauge segments.
+- **Sidebar Card `hideHassSidebar` leaves an empty column since 2026.6** —
+  checked against frontend 20261125.5: `ha-drawer` moved to the Web Awesome
+  drawer, Sidebar Card still resets `.mdc-drawer*`. Fix: HA profile Sidebar →
+  Always hide (per browser). The old `app-header` / `ha-sidebar` CSS
+  workaround is withdrawn.
+
+### Components
+- **Bubble Card 3.4.3** — bug-fix release for HA 2026.11, source-diffed (no
+  YAML key or `--bubble-*` variable change). Troubleshooting for the pop-up
+  under its backdrop, the dead pop-up card editor, close returning to the
+  previous page, the vanishing header icon, the spurious legacy notice on
+  Streamline-built pop-ups. `slide_to_close: header` is still needed for
+  custom cards; HA's own map and charts are exempt. Modal-layout offset rule.
+- **Mushroom 5.4.0** — `icon_color` on cover/fan/humidifier/media-player/
+  vacuum. **Correction:** the template card's colour key is `color`
+  (`icon_color` is deprecated) and it reads no `--mush-*` variable. New
+  `#mushroom-template-card`, including the inline-features caveat below
+  HA 2026.9.
+- **Advanced History 2.2.4** — *Add current panel to dashboard* (explore,
+  then pin to the Activity view), SGCC 4.03 dependency, More-Info tab.
+- **Bubble Card Tools 1.1.1** — default catalogue, Module Store translation
+  relay.
+- **SGCC 2026.12.2** — ships **readable source** since 2026.12.1, so the
+  "minified, unauditable" guidance is withdrawn. The argument is now weight
+  (~3.5 MB with translations) and one maintainer (graph-decision, eval-12).
+  `#sgcc-dashboard-use` / `#graph-performance` source-verified:
+  - **Corrections:** 14 chart modes (`state_timeline`); `height: auto` needs
+    a numeric `grid_options.rows` or it is a fixed 200 px; statistics periods
+    (5-minute up to 7 days); `graph_group` page order; `.sgc-plate` did not
+    exist.
+  - **Added:** `fullscreen_button`, the `!` axis limit, `language` /
+    `time_zone`.
+
+### Budget
+SKILL.md ~14,450 / 17,000 tokens after the move-out — room for the next
+release without trimming.
 
 ---
 

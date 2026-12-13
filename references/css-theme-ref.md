@@ -208,8 +208,9 @@ opacity and gradient stops. Rarely worth touching.
 > `var(--bubble-content-inline-start, var(--ha-sidebar-width, 0px))`. **On HA
 > 2026.6+ Bubble Card no longer measures it** — HA publishes
 > `--ha-sidebar-width` itself, so nothing overwrites a theme value and setting
-> it in a theme does work. Below 2026.6 Bubble Card measures the rendered panel
-> and overwrites it. Only reach for it when a kiosk or wall-panel mod leaves
+> it in a theme does work — except in HA's modal layout (narrow screen or
+> sidebar always hidden), where v3.4.3+ pins it to `0px`. Below 2026.6 Bubble
+> Card measures the rendered panel and overwrites it. Only reach for it when a kiosk or wall-panel mod leaves
 > fixed-position cards (pop-ups, footer, HBS) off-centre; see
 > `dashboard-system.md#wall-panel-hardening`.
 
@@ -699,3 +700,9 @@ but may not pick up all `ha-font-size-*` changes.
 
 These all inherit from the accent lever chain automatically — changing
 `accent-color` updates all of them without additional changes.
+
+**HA 2026.12+:** switches, buttons and other controls follow the theme's
+`primary-color` instead of staying blue. Casa5HeyneV2 sets `primary-color` to
+the accent, so nothing changes visually; the explicit `switch-*` rows above
+are what carries the accent on older HA. In a theme where `primary-color` and
+`accent-color` differ, expect HA's controls to switch to `primary-color`.

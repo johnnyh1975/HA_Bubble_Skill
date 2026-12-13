@@ -35,7 +35,7 @@ resources.
 | Card changes not visible | Browser cache | Hard refresh: Ctrl+Shift+R (Win/Linux) or Cmd+Shift+R (Mac) |
 | Streamline template "not found" after adding | Old JS bundle cached | Hard refresh + HA restart |
 | New theme not in profile dropdown | Theme not loaded | **Tools** → Actions → `frontend.reload_themes` |
-| Custom card missing after HACS install | Resource not registered or cached | Clear cache + HA restart |
+| Custom card missing after a Marketplace/HACS install | Resource not registered or cached — on 2026.11+ the Marketplace registers it itself **unless resources are managed in YAML**; then its install dialog shows the line to add | Add the resource if YAML-managed, then clear cache. After the HACS → Marketplace migration, a repair offers the new `/local/community/…` path for YAML resources (`/hacsfiles/…` still works) |
 | Module changes not taking effect | Bubble Card Tools cache | Hard refresh; if persistent, HA restart |
 
 **Run `#first-steps` first.** Then:
@@ -74,18 +74,23 @@ resources.
 |---------|-------|-----|
 | Button does nothing | `navigation_path` hash doesn't match pop-up `hash` | Hash must be identical including `#` prefix: `'#living-room'` on both the button and the pop-up |
 | Pop-up hash mismatch | Case difference | Hashes are case-sensitive. Use lowercase-hyphenated: `'#living-room'` not `'#Living-Room'` |
-| Navigates to a different view instead of opening pop-up | Pop-up not a top-level card in the current view | Pop-ups must be in `cards:` at the view level, not inside `sections:` or any stack |
+| Button does nothing / navigates instead of opening the pop-up, in a sections view | Pop-up sits in view-level `cards:` — HA renders those only in edit mode, so the pop-up never registers its hash | Move the pop-up into a section — by convention the last one (`recipes-extended.md#recipe-0-scaffold`). It takes no grid space there |
 | Pop-up flickers and closes immediately | `close_by_clicking_outside: true` combined with tap_action on the triggering button | Set `close_by_clicking_outside: false` on the pop-up, or restructure the trigger |
 | Pop-up opens but is empty | `cards:` block missing or indented wrong | v3.2+ pop-ups require a `cards:` key — verify YAML indentation |
 | Pop-up content cut off at bottom | `with_bottom_offset` not set | Add `with_bottom_offset: true` when HBS footer is present |
 | Pop-up too wide on mobile | `width_desktop` set too large | `width_desktop` only applies to desktop — pop-ups are full-width on mobile by design |
 | Trigger entity not opening pop-up | `trigger_entity` + `trigger_state` mismatch | Verify the entity's state string exactly — use Template DevTools to check |
 | A dropdown sub-button opens **empty** and selecting nothing happens | `select_attribute` names something that is not one of the fourteen supported lists, or names an attribute holding a single value rather than a list — `percentage` on a fan, `mode` on a humidifier | Use a name from `bubble-card-ref.md#select-attribute`. **There is no error message for this** — the card renders options only when the attribute is an array, and silently renders none otherwise. |
+| A dropdown sub-button **shows options**, but picking one changes nothing | `select_attribute` names a list attribute that is not one of the fourteen — the options come straight from the attribute, but no service is mapped for it | Same fix: a name from `bubble-card-ref.md#select-attribute`, or a `select` / `input_select` entity |
 | A dropdown's alarm modes appear but choosing one opens the more-info dialog instead of a keypad | Either `code_format: text` (a keypad cannot take letters) or HA frontend below 2026.3 (the menu has no room for a keypad) | Expected behaviour, not a defect. The in-menu keypad needs HA 2026.3+ **and** a numeric code. A default code stored on the entity skips the prompt entirely. |
 | A bottom-sheet pop-up header is stuck at the bottom of the screen and nothing dismisses it | A third-party card rebuilt the view during the pop-up's close (#2589, e.g. uix-forge), orphaning the shell for the rest of the session | **Update to Bubble Card v3.4.2+**, which reconciles shell state against the URL. A reload clears it meanwhile. |
 | The whole dashboard jumps sideways by a scrollbar's width when a pop-up opens | v3.4.0/3.4.1 reserved a scrollbar gutter even on a page too short to scroll (#2629), and a more-info opened over a pop-up cleared it again | **Update to v3.4.2+.** Only affects classic (non-overlay) scrollbars. |
 | Raw CSS text visible on the dashboard, inside a card holding a legacy pop-up | A square-cell `grid` card displays every child of its root, the style element included | **Update to v3.4.2+** (the element is now `hidden`), and take the opportunity to migrate the legacy pop-up — v3.4.2 can migrate one out of a `grid` card, carrying over its placement and `visibility:`. |
 | A `condition: user` in `visibility:` gains a duplicate copy of the same user every time the editor is opened | HA 2026.10's conditions editor re-adds an already-ticked user (#2657) | **Update to Bubble Card v3.4.2+**, which drops the repeats. A duplicated user changes nothing functionally, so existing YAML is safe to clean by hand. |
+| On HA 2026.11+, the pop-up opens but nothing in it reacts — it sits under its own darkened backdrop | HA 2026.11 changed the stacking context the pop-up and backdrop live in; Bubble Card ≤ 3.4.2 mounts the pop-up behind its backdrop (#2689) | **Update to Bubble Card v3.4.3+.** Not a YAML problem — do not touch `z_index` or `shadow_opacity` for this. |
+| On HA 2026.11+, adding or editing a card in the pop-up editor does nothing; or after cancelling a card editor the pop-up's *Save* stays greyed out (#2676) | Editor incompatibility with HA 2026.11 in Bubble Card ≤ 3.4.2 | **Update to v3.4.3+.** Meanwhile edit the pop-up's `cards:` in the YAML editor. |
+| Closing a pop-up that was opened from another page or view returns to that page instead of staying on the pop-up's view (#2673) | Bubble Card ≤ 3.4.2 went *back* in history, and HA's `navigate()` had pushed the previous page underneath | **Update to v3.4.3+.** |
+| The pop-up header's sub-button icon is sometimes missing after a page load (#2675) | The icon was drawn before HA's icon data and entity registry had arrived, and not redrawn | **Update to v3.4.3+.** Setting an explicit `icon:` on that sub-button also avoids it. |
 
 **Quick diagnostic:**
 - Open browser console (F12) and navigate to the pop-up hash manually: type `#living-room` in the URL bar after `/lovelace/home`. If the pop-up opens, the issue is with the button's `navigation_path`, not the pop-up itself.
@@ -117,9 +122,10 @@ resources.
 | Sidebar not visible at all | `sidebar:` config not at root of dashboard YAML | `sidebar:` must be at the same indent level as `views:`, not inside a view |
 | Sidebar missing on desktop only | `width.desktop` set to 0 | Set `width: { desktop: 20 }` |
 | Sidebar missing on mobile | Expected — use `width: { mobile: 0 }` pattern | Mobile nav is handled by HBS footer. This is correct behaviour. |
-| JS resource error in console | Resource not registered | Settings → Dashboards → ⋮ → Resources → verify `/hacsfiles/sidebar-card/sidebar-card.js` is listed as JavaScript Module |
+| JS resource error in console | Resource not registered | Settings → Dashboards → ⋮ → Resources → verify `/local/community/sidebar-card/sidebar-card.js` (or the older `/hacsfiles/…` path) is listed as JavaScript Module |
 | `bottomCard` fails on refresh (`setConfig is not a function`) | Known v0.1.9.9 bug | Refresh page again. For critical content, use a Bubble Card sub-buttons footer instead. |
-| `showTopMenuOnMobile` not working | HA 2026.1 mobile overhaul changed behaviour | Test on the installed HA version. May need `hideHassSidebar: false` as workaround. |
+| `showTopMenuOnMobile` not working | HA 2026.1 mobile overhaul changed behaviour | Test on the installed HA version. Do not fall back to CSS that hides `app-header` or `ha-sidebar` — see `sidebar-ref.md` status table. |
+| Empty strip with a divider line left of the dashboard, `hideHassSidebar: true` set | HA 2026.6 rebuilt `ha-drawer`; Sidebar Card hides HA's sidebar but no longer removes the space HA reserves for it | In each panel's browser: Profile → Sidebar → **Always hide**. HA then reserves no column. Not fixable from the theme |
 | Sidebar overlaps content | Width too large | Reduce `width.desktop` from default — try `18` or `20` percent |
 | Template messages not updating | Jinja2 template syntax error | Test template in **Tools** → Template first |
 | Clock not showing | `clock: true` or `digitalClock: true` not set | Both are `false` by default — explicitly set one to `true` |
@@ -150,20 +156,21 @@ resources.
 |-------------|-----------|---------------|
 | Pre-v3.0 → v3.0+ | Module system changed | Old per-card CSS modules need converting to new YAML file format in `/config/bubble_card/modules/` |
 | Pre-v3.1 → v3.1+ | `subButtonIcon[N]` index order | Bottom sub-buttons now indexed first. Recount all JS template sub-button references. |
-| Pre-v3.2 → v3.2+ | Pop-up format completely changed | Pop-ups must be standalone top-level cards with `cards:` block. The UI shows a migration prompt — use it, then review generated YAML. |
+| Pre-v3.2 → v3.2+ | Pop-up format completely changed | Pop-ups must be standalone cards whose `cards:` is a **list** (Bubble Card's own test). The UI shows a migration prompt — use it, then review generated YAML. |
 | Pre-v3.2 → v3.2+ | `bubble-pop-up-fix.js` removed | Remove any reference to this script from resources. |
 | Pre-v3.2 → v3.2+ | Pop-up modes added | Existing pop-ups get `popup_mode: default` automatically. Optionally migrate to `fit-content` or `centered` where appropriate. |
 | The pop-up migration prompt appeared once and is now gone, with pop-ups still unmigrated | The notice is one-shot: Bubble Card records the dismissal in `localStorage` and never shows it again. Migration is still available by editing the legacy pop-up card in the dashboard editor. Clearing site data for the HA origin brings the notice back. |
+| The legacy-pop-up migration notice appears although every pop-up is already in the v3.2+ format — on dashboards whose pop-ups are built by `custom:streamline-card` | Bubble Card ≤ 3.4.2 checked the pop-up before Streamline had rendered its template, saw no `cards:` yet, and took it for a legacy pop-up (#2677) | False alarm — **do not run the migration** on a Streamline template. Update to v3.4.3+, which re-checks the card once its content exists. |
 | Legacy pop-up content cards came out with different widths after migrating | Expected. The migration converts the old stack's content cards to a 12-column grid layout, dropping per-card column settings that no longer apply and keeping auto-height only where it still makes sense. Review the result and adjust `grid_options` per card if needed. |
 | Pre-v3.4.0 → v3.4.0+ | `state_content` did not exist; Jinja2 templates in `name` / `icon` / `state_content` were not evaluated | Legacy state keys keep working, so nothing breaks on update. A Jinja template in `name:` on an older version shows the raw `{{ … }}` text on the card — version-gate before generating. |
-| Pre-v3.3.0 → v3.3.0+ | Platform conditions (`condition: sun.is_up` etc.) did not exist; `grid_options` unsupported | On older versions an unknown condition type silently falls back to a state check — it does not error, it just misbehaves. Only generate platform conditions for v3.3.0+. |
+| Pre-v3.3.0 → v3.3.0+ | Platform conditions (`condition: sun.is_up` etc.) did not exist in sub-button `visibility` / pop-up `trigger`; `grid_options` unsupported | On older versions an unknown condition type silently falls back to a state check. A card's own `visibility:` never supports them (HA evaluates it) — use `state` there. |
 | Pre-v3.2.5 → v3.2.5+ | Cover tilt options (`tilt_buttons`, `open_tilt_service`, `close_tilt_service`, `cover_slider_type: tilt_position`) did not exist | Silently ignored on older versions — the card renders without tilt controls. Update to v3.2.5+. No YAML change needed beyond adding the options. |
 | Pre-v3.2.4 → v3.2.4+ | Pop-ups nested in `vertical-stack`/`vertical-stack-in-card` were unreliable (create/edit/remove/duplicate/move could break) | Update to v3.2.4+ if this pattern is in use. No YAML change required — it's a rendering/editor fix. |
 
 **Migration checklist for v3.2+ upgrade:**
 - [ ] Run the in-UI migration (Dashboard → edit → HA prompts to migrate pop-ups)
 - [ ] Remove `bubble-pop-up-fix.js` from resources if present
-- [ ] Verify all pop-ups are now standalone top-level cards with `cards:` block
+- [ ] Verify every pop-up is standalone (`cards:` is a list) and sits inside a section
 - [ ] Check `subButtonIcon[N]` references if using JS templates with sub-buttons
 - [ ] Clear browser cache after migration
 
@@ -175,8 +182,8 @@ resources.
 
 | Cause | Fix |
 |-------|-----|
-| A `card_type: pop-up` was added directly inside another pop-up's `cards:` block | Always unsupported, at every version. Move the inner pop-up out to be its own top-level card, and `navigate` to it (e.g. `tap_action: navigate, navigation_path: "#inner-hash"`) instead of nesting it. |
-| A card renders as a red box saying "Custom element doesn't exist: mini-graph-card" / "…: statistics-graph-chart-card" | The graph card is a separate HACS install. Install it and hard-refresh, or replace it with the native `history-graph` / `statistics-graph` card — same data, less styling. See `graphs-ref.md#graph-decision`. |
+| A `card_type: pop-up` was added directly inside another pop-up's `cards:` block | Always unsupported, at every version. Move the inner pop-up out to be its own card in a section, and `navigate` to it (e.g. `tap_action: navigate, navigation_path: "#inner-hash"`) instead of nesting it. |
+| A card renders as a red box saying "Custom element doesn't exist: mini-graph-card" / "…: statistics-graph-chart-card" | The graph card is a separate Marketplace/HACS install. Install it and hard-refresh, or replace it with the native `history-graph` / `statistics-graph` card — same data, less styling. See `graphs-ref.md#graph-decision`. |
 | Advanced History panel shows "Install using HACS" instead of a graph | The panel renders through Statistics Graph Chart Card and needs it at **v3.32+** (v4.02+ for multiple panels). Install or update the card, then hit Retry. |
 | A long time range in a graph comes back empty | The entities have no long-term statistics, which requires `state_class` on the sensor. No card option fixes this — it is a sensor definition change, so hand off to ha-yaml. Short ranges still work because they read raw recorder history. |
 | Dashboard becomes sluggish after adding graphs | High-frequency sensors (power, prices, network counters) pulled through raw history. Set `data_source: statistics` on those entities, or use `group_by: date|week|month|year`, which fetches native statistics periods. See `graphs-ref.md#graph-performance`. |
@@ -187,8 +194,8 @@ resources.
 | A card shows the literal text `{{ … }}` instead of a value | The Bubble Card version is below 3.4.0, where Jinja2 templates in `name` / `icon` / `state_content` are not evaluated. Update, or replace the template with a static value. |
 | Both `state_content` and `show_state` are set and the state line ignores `show_state` | `state_content` wins outright when present. Remove the legacy keys — leaving them in place is dead config that misleads the next reader. |
 | Editor is suddenly in English after a manual update to v3.3.0 | The `translations/` folder was removed in v3.3.0. Copy `bubble-card-<lang>.json` from `dist/` to sit beside `bubble-card.js`, then clear the browser cache. HACS installs fix this automatically. |
-| "Custom element doesn't exist" after updating to v3.3.0 | Stale dashboard resource path pointing at the old file layout. Re-download via HACS (three dots → Redownload), then hard-refresh. |
-| A `visibility:` condition always evaluates false and logs an unsupported-condition warning | The condition type is not recognised — a typo, or a platform condition on Bubble Card < 3.3.0. Check the version first; the fallback is a silent state check, so the card may render at the wrong times rather than not at all. |
+| "Custom element doesn't exist" after updating to v3.3.0 | Stale dashboard resource path pointing at the old file layout. Re-download it (Marketplace or HACS → ⋮ → Redownload), then hard-refresh. |
+| A `visibility:` condition shows or hides the card at the wrong times | The type is not supported where it is evaluated: a typo; `template` or a platform condition (`sun.is_up`) in a **card's** `visibility:` (HA supports neither); or a platform condition in a sub-button on Bubble Card < 3.3.0. All fall back to a silent state check | For a card, rewrite as `state` / `numeric_state` (sun: `state` on `sun.sun`). Keep platform conditions and `template` to sub-buttons and pop-up triggers on v3.3.0+ |
 | A `for:` duration in a condition fires earlier than expected | Bubble Card evaluates conditions client-side and derives `for:` from `last_changed`/`last_updated`, without the recorder priming pass HA uses server-side. Expect drift on conditions that were already true before the last state change. |
 | Tilt buttons configured but not showing on a cover card | The entity does not report tilt support. Bubble Card only renders tilt controls when `supported_features` includes `OPEN_TILT`, `CLOSE_TILT` or `SET_TILT_POSITION` — the editor hides the whole panel too. Check the entity's `supported_features` in **Tools** → States; if the integration doesn't expose tilt, no card option can add it. |
 | Tilt slider moves the cover position instead of the tilt angle | `cover_slider_type` is missing or set to `position`. Set `cover_slider_type: tilt_position` on the card or slider sub-button (v3.2.5+). |
@@ -223,9 +230,9 @@ Never generate YAML with a `pop-up` card inside another `pop-up`'s `cards:` arra
 | Symptom | Cause | Fix |
 |---------|-------|-----|
 | All cards stacking in one column | `max_columns` not set or set to 1 | Set `max_columns: 3` for "both equally" layouts |
-| Pop-up not found / won't open | Pop-up placed inside `sections:` block | Pop-ups must be top-level `cards:` entries, not inside any section |
+| Pop-up not found / won't open | Pop-up placed in view-level `cards:` instead of a section | In a sections view, view-level `cards:` are rendered only in edit mode. Move pop-ups into the last section |
 | Card not spanning full width | `column_span` not set on section | Add `column_span: 3` (or `max_columns` value) to the section containing the card |
-| HBS footer inside a section | HBS placed inside `sections:` | HBS must be a top-level `cards:` entry after the `sections:` block |
+| HBS missing outside edit mode | HBS placed in view-level `cards:` | Make it the last card of the last section — it is `position: fixed`, so its place in the grid does not move it |
 | Unexpected gaps in grid | Empty sections or mismatched column spans | All column spans across a row should sum to `max_columns` |
 | Section row gaps larger than expected after HA update | HA 2026.4 increased the default `ha-view-sections-row-gap` value | Add to your theme: `ha-view-sections-row-gap: "4px"` or set per-view in raw config under `theme_options:` |
 
@@ -280,7 +287,7 @@ When stuck and the specific symptom isn't listed above, run through:
    - If --accent-color shows #7B7B7B (HA default) → theme not applied to this element
 4. Check HA logs: Settings → System → Logs (filter for "lovelace" or "bubble")
 5. Verify YAML syntax: paste into yamlchecker.com or use HA raw editor validation
-6. Confirm component versions: HACS → check Bubble Card, Streamline Card versions
+6. Confirm component versions: Settings → Marketplace → Installed (HACS on older HA) → check Bubble Card, Streamline Card versions
 7. Test in a fresh browser profile (rules out extensions interfering)
 8. Disable other custom cards temporarily (rules out conflicts)
 ```
@@ -328,6 +335,7 @@ sub_button:
 | Symptom | Cause | Fix |
 |---------|-------|-----|
 | Card shows old state after entity changes | HA WebSocket connection dropped | Reload the page (not hard refresh) — WebSocket reconnects automatically |
+| After an HA update a card's label changed, or a Bubble card and a native tile name the same entity differently | HA 2026.11 composes default names (device + entity) on native cards; Bubble Card still shows `friendly_name`, which HA 2026.12 changed for Matter and ZHA entities | Set `name:` on the card. Not a state problem — see `dashboard-system.md#native-interop` |
 | Card permanently stuck on one state | Entity unavailable in HA | Check HA **Tools** → States — if state shows "unavailable", the integration has a problem, not the dashboard |
 | Streamline card not updating | `_javascript` expression error returning `undefined` | Open browser console — JS errors from Streamline are logged there. Add null safety: `states['entity']?.state ?? 'off'` |
 | Pop-up content not updating when open | Pop-up renders cards on open; some cards don't auto-refresh | Add `background_update: true` on any Bubble Card inside a pop-up that must update live (note: increases resource use) |
@@ -352,7 +360,7 @@ sub_button:
 | Symptom | Most likely cause | Quick fix |
 |---------|------------------|-----------|
 | System font everywhere | `extra_module_url` missing | Add `/local/alexandria-font.js` to `configuration.yaml` → restart HA |
-| JS file not found error | File not at `/config/www/` | Create at `/config/www/alexandria-font.js` — see §1 Installation step 5 |
+| JS file not found error | File not at `/config/www/` | Create at `/config/www/alexandria-font.js` — see `installation-ref.md#install-order` step 5 |
 | Works on desktop, not Companion App | Google Fonts CDN blocked | Self-host font files locally — see `typography-ref.md#alexandria` |
 | Theme applies but font still wrong | Legacy `paper-font-*` variables missing | Add all 7 `paper-font-*` variables to mode-independent theme block |
 | Font flashes on load | Google Fonts async loading (expected) | Use `font-display: block` with self-hosted files to eliminate |
@@ -373,4 +381,4 @@ sub_button:
 | Multiple pop-ups open simultaneously | `close_by_clicking_outside: false` on all + navigation buttons | Ensure each pop-up's close button is visible, or add `auto_close: 30000` |
 | Second pop-up requires two taps to open | v3.2.x behaviour change — navigating to a new hash closes the current pop-up first | Expected. Add a dedicated "go to X" button inside each pop-up that closes the current one and opens the next: use `navigation_path` to the new hash. Users need one more tap; design the navigation flow around this. |
 | Cards inside pop-up have clipped corners or shadows | Global card-mod rule with `overflow: hidden` conflicts with pop-up container | See `troubleshooting-ref.md#cardmod-overflow-clipping` |
-| Pop-up not visible at all after navigating to hash | Pop-up card not a top-level view card | Pop-ups must be in `cards:` at the view root — not inside `sections:`, not inside any stack. See Iron Law: PLACEMENT. |
+| Pop-up not visible at all after navigating to hash | Pop-up in view-level `cards:` of a sections view (not rendered outside edit mode), or not in the current view | Put it inside a section of the view you navigate from — not in view-level `cards:`, not inside another pop-up. See Iron Law: PLACEMENT. |

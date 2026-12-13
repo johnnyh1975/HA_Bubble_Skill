@@ -38,7 +38,14 @@ jobs:
         run: |
           set +e
           python3 scripts/check_upstream.py | tee report.txt
-          echo "drift=$?" >> "$GITHUB_OUTPUT"
+          # $? here would be tee's status (always 0) — the drift issue never
+          # opened while three pins were behind. Read the script's own status.
+          rc=${PIPESTATUS[0]}
+          echo "drift=$rc" >> "$GITHUB_OUTPUT"
+          # 2 = GitHub API unreachable or rate-limited: fail loudly instead of
+          # reporting a silent green run with nothing checked.
+          if [ "$rc" -ge 2 ]; then exit "$rc"; fi
+          exit 0
 
       - name: Open or update a drift issue
         if: steps.check.outputs.drift == '1'
@@ -49,6 +56,10 @@ jobs:
           BODY=$(printf '%s\n\n%s\n' \
             "$(cat report.txt)" \
             "Reminder: scan the component **source tree**, not the release notes and not the editor schemas alone. Editor-only scans have missed YAML-facing options twice. See the *Standing check* section at the top of CHANGELOG.md.")
+
+          # The label must exist before `gh issue create --label` can use it.
+          gh label create upstream --color 0E8A16 \
+            --description "Component pin behind upstream" --force
 
           EXISTING=$(gh issue list --state open --search "$TITLE in:title" \
                       --json number --jq '.[0].number')

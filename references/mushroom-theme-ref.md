@@ -3,8 +3,8 @@
 # Covers: the three-layer variable architecture, HA bridge wiring,
 #         complete state colour mapping, integration block for theme files,
 #         palette swap impact, and what card-level overrides can/cannot do.
-# Source: Mushroom v5.2.2 — src/utils/theme.ts (variable chain verified
-#         against source, not documentation).
+# Source: Mushroom v5.4.0 — src/utils/theme.ts (variable chain verified
+#         against source, not documentation; unchanged 5.2.2 → 5.4.0).
 
 ---
 
@@ -38,7 +38,7 @@ Layer 2c — HA RGB bridge (parallel to accent-color chain)
   mush-rgb-state-entity: var(--accent-color-rgb)  ← wires Mushroom to HA accent
 ```
 
-> **Verified against Mushroom 5.2.2 source.** There is no `mush-rgb-primary`
+> **Verified against Mushroom 5.2.2 source, re-checked in 5.4.0.** There is no `mush-rgb-primary`
 > variable — Mushroom has no single "primary" hook. To tie Mushroom to the HA
 > accent you set the *state* variables you want to move (usually
 > `mush-rgb-state-entity`) to `var(--accent-color-rgb)`. Likewise there is no
@@ -119,7 +119,7 @@ mush-rgb-state-number:       "var(--mush-rgb-blue)"    # number → blue
 mush-rgb-state-humidifier:   "var(--mush-rgb-purple)"  # humidifier → purple
 ```
 
-> **No `mush-rgb-state-switch` exists** (verified against Mushroom 5.2.2).
+> **No `mush-rgb-state-switch` exists** (verified against Mushroom 5.2.2, re-checked in 5.4.0).
 > Switches inherit `mush-rgb-state-entity`. Setting a `state-switch` variable
 > has no effect at all — do not generate it.
 
@@ -165,7 +165,7 @@ mush-rgb-update-installing: "var(--mush-rgb-blue)"    # installing → blue
 
 > Only the "on" variant carries the `state-` prefix. `mush-rgb-update-off`
 > and `mush-rgb-update-installing` have **no** `state-` segment — an upstream
-> naming inconsistency in Mushroom, confirmed in 5.2.2. Writing
+> naming inconsistency in Mushroom, confirmed in 5.2.2 and 5.4.0. Writing
 > `mush-rgb-state-update-off` has no effect.
 
 **Climate HVAC mode states (8 sub-states):**
@@ -484,14 +484,26 @@ card_mod:
     }
 ```
 
+**`icon_color` on the control cards (Mushroom 5.4.0+).** Cover, fan,
+humidifier, media-player and vacuum cards accept `icon_color` too (before 5.4.0
+it was ignored on them). Two differences from the entity card:
+- **Cover** — applied only while the cover is `open` or `opening`; closed
+  covers keep the theme state colour.
+- **Fan, humidifier, media-player** — also tints that card's sliders and
+  control buttons, not just the icon.
+
 **Cannot override from the theme file:**
 - `icon_color:` set directly in card YAML always wins over theme state colours
-- Template card icon colours are set via `icon_color` in card config, not via
-  `mush-rgb-state-*` variables (template card uses `--primary-text-color` by default)
+- **Template card** (`custom:mushroom-template-card`) is outside the Mushroom
+  theme entirely: it is built on HA's tile styling and reads no `--mush-*`
+  variable. Its colour key is `color` (`icon_color` is the deprecated
+  pre-rewrite name — still accepted, migrated to `color` at load). With no
+  `color` it falls back to HA's `--state-inactive-color`. See
+  `#mushroom-template-card`.
 
 **Priority order (highest wins):**
 ```
-card YAML icon_color:
+card YAML icon_color: (template card: color:)
     > card_mod :host style
     > theme mush-rgb-state-* (Layer 2b)
     > theme mush-rgb-* base colour (Layer 2a)
@@ -793,6 +805,7 @@ Both can control the same entities. The choice comes down to layout philosophy:
 | Light with colour wheel | **Mushroom light card** | Full HSL/RGB colour picker — Bubble sliders do brightness/temp/hue separately |
 | Person/presence display | **Either** | Mushroom person card has photo support; Bubble button shows state only |
 | Inside a pop-up as a content card | **Bubble Card** | Native inside Bubble pop-ups; Mushroom cards work but have no Bubble-specific sub-buttons |
+| Jinja-driven text/colour **plus** native controls (slider, toggle, modes) | **Mushroom template card** with `features:` | Only option that combines templates with HA card features — without templates, use the native tile card (`dashboard-system.md#native-first`). See `#mushroom-template-card` |
 
 ### Mushroom entity card — most common alongside Bubble Card
 
@@ -870,7 +883,70 @@ is better for at-a-glance chips in a chip bar context.
 
 ### Layout option — fill_container
 
-All Mushroom cards support `fill_container: true` which stretches the card
+Mushroom cards support `fill_container: true` which stretches the card
 to fill the width of its parent container. Useful in sections grid contexts
 where you want Mushroom cards to match the visual weight of Bubble Cards.
+**Exception — template card:** `fill_container` is deprecated there and
+silently dropped; size it with `grid_options` instead.
+
+---
+
+## #mushroom-template-card
+
+### Mushroom template card — current schema (Mushroom 5.x)
+
+The template card was rewritten on top of HA's tile card. The pre-rewrite card
+still ships as `custom:mushroom-legacy-template-card`; new YAML should target
+`custom:mushroom-template-card` with the current keys.
+
+| Key | Templatable | Notes |
+|-----|-------------|-------|
+| `entity` / `area` | no | Context for templates and for `features` |
+| `primary` / `secondary` | yes | Text lines |
+| `icon` / `picture` | yes | |
+| `color` | yes | Icon, shape and feature colour. Unset → `--state-inactive-color` |
+| `badge_icon` / `badge_text` / `badge_color` | yes | Small badge on the icon |
+| `vertical` | no | Stacked layout; forces features to `bottom` |
+| `multiline_secondary` | no | Let `secondary` wrap |
+| `features` | — | HA card features (same types as the tile card) |
+| `features_position` | no | `bottom` (default) or `inline` |
+| `tap_action` … `icon_double_tap_action` | — | Standard HA actions, card and icon separately |
+
+**Deprecated keys — never generate them.** Still accepted and migrated at
+load: `icon_color` → `color`, `layout: vertical` → `vertical: true`.
+`fill_container` is dropped; use `grid_options`.
+
+```yaml
+type: custom:mushroom-template-card
+entity: light.living_room
+primary: Living Room
+secondary: >-
+  {{ state_attr('light.living_room', 'brightness') | int(0) * 100 // 255 }} %
+icon: mdi:sofa
+color: >-
+  {{ 'amber' if is_state('light.living_room', 'on') else 'disabled' }}
+features:
+  - type: light-brightness
+features_position: bottom
+tap_action:
+  action: toggle
+grid_options:
+  columns: 6
+```
+
+**`features_position: inline` — HA version matters.** The first feature sits
+beside the content. On HA 2026.9+ (Mushroom 5.4.0+) any further features render
+below it, up to two per row. **On older HA, every feature after the first is
+silently not rendered** — with `inline`, give older installs one feature only,
+or use `bottom`. `inline` is unavailable with `vertical: true`.
+
+**When to pick it over the native tile card.** The tile card carries the same
+features natively and needs no Marketplace install, so it wins whenever the text and
+colour are plain entity state (`dashboard-system.md#native-first`). Pick the
+template card only when a line or the colour must be computed with Jinja —
+e.g. "3 windows open" with a warning colour, plus an inline toggle.
+
+**Theming.** It reads no `--mush-*` variable — theme it through the HA tile
+tokens (`--state-inactive-color`, `--ha-card-border-radius`) like a native tile.
+Template *chips* are unaffected: they keep `icon_color` (`#template-chip`).
 

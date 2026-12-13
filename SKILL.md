@@ -5,19 +5,19 @@ description: >
   
   TRIGGERS: Bubble Card (any card type), Lovelace dashboards, CSS themes, colour palettes, fonts, Streamline templates, Sidebar Card nav, Mushroom chips, room pop-ups, wall panels, masonry→sections migration, native-vs-custom dashboard decisions, troubleshooting.
   
-  SYMPTOMS: hardcodes hex in YAML · uses pre-v3.2 pop-up format · places pop-up or HBS inside sections: · generates themes from scratch · uses masonry view · skips UI-mode question for Streamline · omits JS font loader · generates automations instead of navigate actions · rebuilds native HA features without advisory · reproduces paid Patreon module code.
+  SYMPTOMS: hardcodes hex in YAML · uses pre-v3.2 pop-up format · places pop-up or HBS in view-level cards: of a sections view · generates themes from scratch · uses masonry view · skips UI-mode question for Streamline · omits JS font loader · generates automations instead of navigate actions · rebuilds native HA features without advisory · reproduces paid Patreon module code.
 
 metadata:
-  version: 1.8.1
-  bubble_card: "3.4.2"
+  version: 1.9.0
+  bubble_card: "3.4.3"
   streamline_card: "0.2.2"
   sidebar_card: "0.1.9.9"
-  bubble_card_tools: "1.0.2"   # confirmed current — checked 2026-07-03
+  bubble_card_tools: "1.1.1"   # own repo: Clooos/Bubble-Card-Tools
   ha_minimum: "2024.3.0"
-  ha_checked: "2026.10"       # guidance verified against HA release notes
-  mushroom: "5.2.2"           # verified against Mushroom source
-  sgcc: "4.08"                # README-documented — minified bundle, version string readable
-  advanced_history: "2.0.1"
+  ha_checked: "2026.12"       # guidance verified against HA release notes
+  mushroom: "5.4.0"           # verified against Mushroom source
+  sgcc: "2026.12.2"           # readable source since 2026.12.1; options source-verified
+  advanced_history: "2.2.4"
 ---
 
 # HA Dashboard UX
@@ -36,7 +36,7 @@ POP-UPS:    Always use v3.2+ standalone format with cards: block. No separate st
 TEMPLATES:  Read bubble-card-ref.md before generating any Bubble Card YAML.
 THEMES:     Output is a .yaml theme file for /config/themes/ — not inline card styles.
 DASHBOARD:  Ask UI-mode vs YAML-mode before using Streamline Card !include syntax.
-PLACEMENT:  Pop-ups and HBS footer are top-level view cards ONLY — never inside sections:
+PLACEMENT:  Sections view: pop-ups + HBS go INSIDE a section — never view-level cards: (HA renders those only in edit mode)
 ```
 
 These six rules prevent 95% of errors. Violating any of them produces YAML that
@@ -57,7 +57,7 @@ the output type alone — which is why they come first.
 | Signal in the request | Do this before generating |
 |---|---|
 | Written in a language other than English | Generate `name:` labels in that language. Hashes stay ASCII. (§2 Language) |
-| Accessibility need stated — screen reader, blind, keyboard-only, motor impairment | §2 Accessibility. State the div-based limits honestly, offer native tiles / Assist / automation. Never claim WCAG conformance. |
+| Accessibility need stated — screen reader, blind, keyboard-only, motor impairment | §2 Accessibility + `dashboard-system.md#accessibility`. State the div-based limits honestly, offer native tiles / Assist / automation. Never claim WCAG conformance. |
 | Asks for battery levels, a security or door log, a weather forecast, or full media transport | Raise the native HA equivalent as **Advisory** — `dashboard-system.md#native-first`. Build it anyway if they want it. |
 | The control could be replaced by an automation (motion light, sunset blind, humidity fan) | Automate-first question. Advisory, never a gate. |
 | Names an entity domain outside Bubble's toggle/slider lists — `valve`, `water_heater`, `todo`, `image` | `bubble-card-ref.md#entity-domain-map`. Offer the native tile or an explicit `call-service`; never emit a toggle that silently does nothing. |
@@ -65,7 +65,7 @@ the output type alone — which is why they come first.
 | Mentions renaming entities or tidying entity IDs (easy in the UI since HA 2026.8) | Dashboard YAML does not follow renames and fails silently. `dashboard-system.md#entity-rename-risk` — rename first, then repair the dashboard. |
 | Pastes existing dashboard YAML | §9 Health-Check Mode — audit, don't regenerate. |
 | Mentions a fixed display — wall panel, kiosk, tablet on the wall | Single-mode theme + `#device-type-profiles` + `#wall-panel-hardening`. |
-| Asks for a card to appear only under some condition — sun, motion, heating, presence | `visibility:` with a condition. Platform conditions (`condition: sun.is_up`) need Bubble Card v3.3.0+; on older versions they degrade silently. Check the version before generating them. |
+| Asks for a card to appear only under some condition — sun, motion, heating, presence | Card `visibility:` is evaluated by HA: `state` / `numeric_state` / `screen` / `user` / `time` / `location` / `and` / `or` / `not` only — sun = `state` on `sun.sun` (`below_horizon`). Platform conditions (`sun.is_up`) and `template` work only in sub-button `visibility` / pop-up `trigger` (Bubble v3.3.0+). `bubble-card-ref.md#button` |
 | Wants a card to show an attribute, last-changed, or a specific state line | `bubble-card-ref.md#state-content` — v3.4.0+ uses one `state_content` list instead of `show_state` / `show_attribute` / `attribute` / `show_last_changed` / `show_last_updated`. Check the version before choosing which form to generate. |
 | Wants a name, icon or label that changes with state | `bubble-card-ref.md#ha-templates` — Jinja2 works in `name`, `icon` and `state_content` from v3.4.0. On older versions the raw `{{ }}` shows on the card, so version-gate it. |
 | Asks for a graph, chart, history or trend | `graphs-ref.md#graph-decision` first — and ask which graph card they already have before proposing a new dependency; mini-graph-card and SGCC sparkline do the same job — pick the smallest card that answers the question, and name the HACS dependency plus its native fallback. A graph is Bucket 3 content: it belongs on Activity, not Overview. For **several** graphs, prefer SGCC `graph_group` (pages in one card) and `sync_group` (one picker drives the rest) over a stack of near-identical cards. |
@@ -120,6 +120,13 @@ Identify output type
   ├── Sidebar Card     → sidebar-ref.md#known-issues + #combined-example
   ├── Streamline       → ask UI-mode or YAML-mode first, then streamline-ref.md
   ├── Room pop-up      → check recipes-extended.md for matching room type
+  ├── Style / customise
+  │    a card           → bubble-card-ref.md#css-variables, then #css-selectors
+  │                      or #js-templates — Iron Law: theme variables only
+  ├── Tap / hold / double-tap,
+  │    call a service   → bubble-card-ref.md#actions
+  ├── Mushroom card     → mushroom-theme-ref.md#mushroom-cards-overview
+  │                      (chips → #chip-card, templated → #mushroom-template-card)
   ├── Native tile / heading / area
   │    card in a Bubble layout?    → dashboard-system.md#native-interop
   └── Full dashboard   → §2#full-dashboard-workflow (classify first, then generate)
@@ -128,9 +135,13 @@ Identify output type
                          5-view system → dashboard-system.md → Recipes 7–14 (recipes-5view.md)
 
 Entity domain unclear?  → bubble-card-ref.md#entity-domain-map
-UI-mode or YAML-mode?   → ask if Streamline or full dashboard
-Mobile / desktop / both? → ask if full dashboard or nav question
-Generate → checklist (§8) → deliver
+Open setup questions (UI/YAML mode, devices, wall panel, modes, font)
+                        → ONE bundled question with defaults, or state them:
+                          "I'll assume phone + desktop, both modes, UI-mode,
+                          Alexandria via CDN — say if any is wrong."
+Generate → checklist (§8) → deliver with the paste target (view *Edit in
+YAML* vs raw config editor with `views:`) and one after-paste check
+(open a pop-up by its hash; HBS visible outside edit mode)
 Signals from the scan unresolved? → resolve before delivering, not after
 ```
 
@@ -148,6 +159,9 @@ Signals from the scan unresolved? → resolve before delivering, not after
 | Layout wrong | `#sections-layout-issues` |
 | Font not loading | `typography-ref.md#font-troubleshooting` |
 | Nested pop-up warning / pop-up-in-pop-up | `#nested-popup-warning` |
+| Sub-buttons missing | `#sub-buttons-not-showing` |
+| State stale / not updating | `#card-state-stale` |
+| Pop-up behind other elements | `#popup-z-index` |
 | Unknown | `#general-diagnostic-checklist` |
 
 ---
@@ -161,8 +175,9 @@ Signals from the scan unresolved? → resolve before delivering, not after
 | "subButtonIcon[0] is the first main sub-button" | WRONG since v3.1. Bottom sub-buttons are indexed first. And `subButtonState[]` disagreed with it until v3.4.2 — it skipped ungrouped **bottom** sub-buttons entirely. Below v3.4.2, read the entity through `hass` instead. |
 | "I'll use !include_dir_named for Streamline templates" | ASK FIRST. Only works in YAML-mode Lovelace. UI-mode users get a parse error. |
 | "The template is added, let's move on" | NOTE. Streamline revalidates templates in the background after the first page load — most edits propagate automatically. If a template doesn't appear, hard-refresh first. HA restart only if the Streamline card resource is missing entirely. |
+| "Bubble and a native tile show the same name" | NOT since HA 2026.11 (Bubble: `friendly_name`; native: device + entity). Always set `name:` on Bubble cards. |
 | "The HA default styling module is required" | NO. It is optional. The skill outputs a merged theme file that handles Bubble ↔ HA alignment. |
-| "Sidebar Card has no issues on HA 2026" | CAUTION. bottomCard has an intermittent setConfig bug. showTopMenuOnMobile behaviour changed in HA 2026.1. Test after install. |
+| "Sidebar Card has no issues on HA 2026" | CAUTION. bottomCard has an intermittent setConfig bug. On 2026.6+ `hideHassSidebar` needs HA's profile sidebar on *Always hide*. |
 | "Clicking a button inside pop-up A should open pop-up B directly" | CHANGED in v3.2.x. Navigating from one open pop-up to another now closes the first pop-up — a second tap is required to open the next. Workaround: add a dismiss button to each pop-up, or use `close_by_clicking_outside: false` to prevent accidental dismissal while navigating. |
 | "I swapped the accent, Bubble Card updated but Mushroom is still blue" | EXPECTED without ZONE 6 update. Set `accent-color-rgb: "NR,NG,NB"` in the mode-independent block. Mushroom only follows where a state variable points at `var(--accent-color-rgb)` — there is no `mush-rgb-primary`. |
 | "I'll just update the font variables in the theme" | INCOMPLETE. Font changes also require a JS loader file at /config/www/ and an extra_module_url entry in configuration.yaml. Theme variables alone have no effect without the loader. |
@@ -189,9 +204,10 @@ The three starred anchors are the core path; the other two are situational.
 **graphs-ref.md** — any graph, chart or history request:
 `#graph-decision`★ · `#sgcc-status` · `#sgcc-dashboard-use` · `#graph-performance` · `#advanced-history`
 
-**eval-set.md** — behavioural regression tests. Not read during normal
-operation; used when validating a skill release.
-`#eval-1-native-first` · `#eval-2-calendar-iron-law` · `#eval-3-cover-tilt` · `#eval-4-paid-module` · `#eval-5-mushroom-switch-colour` · `#eval-6-masonry-migration` · `#eval-7-automate-first` · `#eval-8-language` · `#eval-9-accessibility` · `#eval-10-unsupported-domain` · `#eval-11-platform-condition` · `#eval-12-graph-request` · `#eval-13-state-content` · `#eval-14-slider-inheritance` · `#eval-15-icon-override` · `#eval-16-mixed-groups` · `#eval-17-slider-range` · `#eval-18-styling-target` · `#eval-19-select-attribute` · `#eval-20-ha-style-popup` · `#eval-21-sgcc-styling`
+**installation-ref.md** — install steps, optional components, Streamline limits:
+`#install-order` · `#optional-components` · `#without-bct` · `#streamline-limits`
+
+**eval-set.md** — behavioural regression tests for releases. Never read during normal operation.
 
 **module-authoring-ref.md** — writing a Bubble Card module's `editor:` schema,
 or packaging/sharing a module: `#basic-structure` · `#field-properties` ·
@@ -217,7 +233,7 @@ bubble-card-ref.md#module-authoring first for the module's top-level structure
 `#two-modes`★ · `#casa5-profile` · `#wcag-checks` · `#harmony-rules` · `#bring-your-own-accent` · `#advisory-conversation-flow` · `#accent-swap-recipes` · `#full-palette-recipes` · `#full-palette-recipes-dark`
 
 **mushroom-theme-ref.md** — Mushroom Cards theming:
-`#mushroom-cards-overview` · `#architecture`★ · `#ha-bridge` · `#state-mapping` · `#colour-palette` · `#structure-vars` · `#integration-block` · `#palette-swap-impact` · `#card-override-limits` · `#accent-colour-for-switches` · `#chip-card` · `#template-chip`
+`#mushroom-cards-overview` · `#architecture`★ · `#ha-bridge` · `#state-mapping` · `#colour-palette` · `#structure-vars` · `#integration-block` · `#palette-swap-impact` · `#card-override-limits` · `#accent-colour-for-switches` · `#chip-card` · `#template-chip` · `#mushroom-template-card`
 
 **theme/Casa5HeyneV2.yaml** — base for all theme generation. Never reconstruct from scratch.
 
@@ -227,10 +243,10 @@ bubble-card-ref.md#module-authoring first for the module's top-level structure
 `#first-steps`★ · `#cache-issues` · `#theme-not-applying` · `#popup-not-opening` · `#streamline-not-found` · `#sidebar-not-showing` · `#bubble-styling-ignored` · `#version-migration` · `#hbs-not-ordering` · `#sections-layout-issues` · `#sub-buttons-not-showing` · `#card-state-stale` · `#font-not-loading` · `#popup-z-index` · `#cardmod-overflow-clipping` · `#nested-popup-warning` · `#general-diagnostic-checklist`★
 
 **dashboard-system.md** — architecture, workflow, native-first check, device profiles, migration, view scaffolds:
-`#system-overview`★ · `#native-first` · `#navigation-layer` · `#classification-output` · `#full-dashboard-workflow` · `#entity-rename-risk` · `#entity-inventory` · `#device-type-profiles` · `#wall-panel-hardening` · `#sections-anatomy` · `#multi-view-design` · `#panel-view` · `#masonry-migration` · `#native-interop` · `#view-overview` · `#view-rooms` · `#view-scenes` · `#view-scenes-scaffold` · `#view-activity` · `#view-activity-scaffold` · `#view-settings` · `#extension-energy` · `#extension-music`
+`#system-overview`★ · `#native-first` · `#accessibility` · `#navigation-layer` · `#classification-output` · `#full-dashboard-workflow` · `#entity-rename-risk` · `#entity-inventory` · `#device-type-profiles` · `#wall-panel-hardening` · `#sections-anatomy` · `#multi-view-design` · `#panel-view` · `#masonry-migration` · `#native-interop` · `#view-overview` · `#view-rooms` · `#view-scenes` · `#view-scenes-scaffold` · `#view-activity` · `#view-activity-scaffold` · `#view-settings` · `#extension-energy` · `#extension-music`
 
 **recipes-extended.md** — room pop-up patterns + core recipes 1–6:
-`#security-popup` · `#energy-view` · `#vacuum-popup` · `#presence-panel` · `#bathroom-popup` · `#garage-popup` · `#office-popup` · `#streamline-templates-extended` · `#recipe-1-room-popup` · `#recipe-2-hbs` · `#recipe-3-media-player` · `#recipe-4-climate` · `#recipe-5-chip-bar` · `#recipe-6-streamline`
+`#security-popup` · `#energy-view` · `#vacuum-popup` · `#presence-panel` · `#bathroom-popup` · `#garage-popup` · `#office-popup` · `#streamline-templates-extended` · `#recipe-0-scaffold` · `#recipe-1-room-popup` · `#recipe-2-hbs` · `#recipe-3-media-player` · `#recipe-4-climate` · `#recipe-5-chip-bar` · `#recipe-6-streamline`
 
 **recipes-5view.md** — 5-view scaffold + per-view card YAML:
 `#recipe-7-5view-scaffold` · `#recipe-8-overview` · `#recipe-9-rooms` · `#recipe-10-scenes` · `#recipe-11-activity` · `#recipe-12-settings` · `#recipe-13-energy-ext` · `#recipe-14-music-ext`
@@ -239,28 +255,19 @@ bubble-card-ref.md#module-authoring first for the module's top-level structure
 
 ## §1 Installation & Prerequisites
 
-> No reference file needed for installation steps — all content is in this section.
+### Required components
 
-### Required components (all via HACS)
+**Where:** HA 2026.11+ → **Settings → Marketplace** (HACS, built in). Older → HACS.
 
-| Component | Type | HACS search term | Min version |
+| Component | Type | Search term | Min version |
 |-----------|------|-----------------|-------------|
-| Bubble Card | Frontend | `Bubble Card` | 3.2.0 |
+| Bubble Card | Frontend | `Bubble Card` | 3.2.0 — **3.4.3 on HA 2026.11+** |
 | Bubble Card Tools | Integration | `Bubble Card Tools` | 1.0.2 |
 | Streamline Card | Frontend | `Streamline Card` | 0.2.2 |
 | Sidebar Card | Frontend | custom repo: `https://github.com/DBuit/sidebar-card` | 0.1.9.9 |
 
-> **Sidebar Card** is not in the default HACS catalogue. Add it as a custom
-> repository: HACS → ⋮ → Custom repositories → URL above → Category: Frontend.
-
-### Optional components — enhance theme integration
-
-| Component | Type | HACS search term | Adds |
-|-----------|------|-----------------|------|
-| Mushroom | Frontend | `Mushroom` | Chip cards, compact entity cards. Fully integrated with the Casa5HeyneV2 theme via the Mushroom ↔ HA ZONE 6 bridge. Without it, mushroom-theme-ref.md applies only if Mushroom is already installed. |
-| mini-graph-card | Frontend | `mini-graph-card` | Compact history graphs — small, open source, auditable. The placeholder in the Activity view and Energy extension scaffolds. Substitute the native `history-graph` / `statistics-graph` if the user wants no dependency. |
-| Statistics Graph Chart Card | Frontend | `Statistics Graph Chart Card` (custom repo if not found: `https://github.com/cataseven/Statistics-Graph-Chart-Card`) | Feature-rich graphs — multiple entities, dual axes, period comparison, 13 chart modes, plus a chrome-free `sparkline` mode. Only when the graph needs more than mini-graph-card gives. Ships as a minified bundle — see `graphs-ref.md#sgcc-status`. |
-| Advanced History | Integration | `Advanced History` | Sidebar panel for ad-hoc history exploration, rendered with SGCC (requires it, v3.32+). Often the better answer than adding graph cards. See `graphs-ref.md#advanced-history`. |
+> **Sidebar Card** is not in the default catalogue. Add it by URL: Marketplace →
+> **Add from link** (needs a GitHub connection); HACS → ⋮ → Custom repositories.
 
 > **Declare the dependency before generating.** If a view you are about to
 > generate uses `custom:mini-graph-card`, say so and offer the native
@@ -272,58 +279,8 @@ bubble-card-ref.md#module-authoring first for the module's top-level structure
 > you want Mushroom chip bars or entity cards alongside Bubble Card. If installed,
 > the theme handles state colour integration automatically via the ZONE 6 block.
 
-### Installation order
-
-1. Install **Bubble Card** via HACS → Frontend. Clear browser cache.
-   *Manual installs, v3.3.0+ only:* the editor dictionaries no longer live in a
-   `translations/` folder. Delete the old folder, and if you want a localised
-   editor, copy `bubble-card-<lang>.json` from `dist/` next to `bubble-card.js`.
-   HACS users need do nothing — the resource path is fixed on update.
-2. Install **Bubble Card Tools** via HACS → Integrations. Restart HA. Add the
-   integration: Settings → Devices & Services → Add Integration → "Bubble Card Tools".
-   This creates `/config/bubble_card/modules/` for module YAML files.
-3. Install **Streamline Card** via HACS → Frontend. After install, copy the example
-   template file:
-   ```
-   /config/www/community/streamline-card/streamline_templates.example.yaml
-     → rename to →
-   /config/www/community/streamline-card/streamline_templates.yaml
-   ```
-   Clear browser cache and restart HA. This is the auto-load path for UI-mode users.
-4. Install **Sidebar Card** via HACS → Frontend (custom repo). Add the JS resource:
-   Settings → Dashboards → ⋮ → Resources → Add → `/hacsfiles/sidebar-card/sidebar-card.js`
-   → JavaScript Module.
-5. Create the **font loader file** at `/config/www/alexandria-font.js`.
-   See `typography-ref.md#alexandria` for the exact file content (CDN and
-   self-hosted variants). This file is separate from the theme YAML — both
-   are required for the font to load.
-6. Add the **Casa5HeyneV2 theme** (or your merged theme YAML) to `/config/themes/`.
-   In `configuration.yaml` add (if not already present):
-   ```yaml
-   frontend:
-     themes: !include_dir_merge_named themes
-     extra_module_url:
-       - /local/alexandria-font.js    # loads the font created in step 5
-   ```
-   Restart HA after editing `configuration.yaml`.
-   Reload themes: **Tools** → Actions → `frontend.reload_themes`.
-7. Set the theme: Profile → Theme → select your theme name.
-8. **(Optional) Install Mushroom** via HACS → Frontend if you want Mushroom chip
-   cards. After install, **restart HA** — the ZONE 6 Mushroom integration is not
-   hot-reloaded. The state colour mapping activates after restart.
-
-### What you get without Bubble Card Tools
-
-Bubble Card Tools enables the Module Editor and Module Store in the Bubble Card UI
-editor. Without it, Bubble Card still works fully — you just cannot install or create
-modules through the UI. Modules can be written manually as YAML and placed in
-`/config/bubble_card/modules/` if the integration is installed.
-
-### What Streamline Card does not support
-
-- Visual editor in the HA dashboard UI (always shows "Visual editor not supported")
-- Template inheritance (templates are self-contained, no base template chaining)
-- `!include_dir_named` in UI-mode Lovelace dashboards (YAML-mode only)
+**Install order, optional components (Mushroom, graph cards, Advanced History),
+what works without Bubble Card Tools, Streamline limits:** `installation-ref.md`.
 
 ---
 
@@ -456,13 +413,15 @@ Pop-ups are the primary progressive disclosure mechanism — group all room cont
 - Default desktop width: `560px`
 - `popup_mode: fit-content` for simple single-entity pop-ups
 - `popup_mode: centered` for cameras or complex layouts
-- Always `with_bottom_offset: true` when HBS footer is present
+- `with_bottom_offset: true` when an HBS is present **and** the pop-up is `fit-content`, `adaptive-dialog` or `popup_style: home-assistant` — other modes ignore it
 - `popup_style: home-assistant` (v3.4.0+) when the user wants it to feel like
   HA's own more-info dialog. With that style the mode only sets the sheet
   height — `default` is full height, `adaptive-dialog` follows the content, and
   `centered` does nothing. See `bubble-card-ref.md#pop-up`.
 - `slide_to_close: header` (v3.4.1+) when the pop-up holds a map, a chart or a
-  scrollable list the user needs to drag
+  scrollable list the user needs to drag — needed for custom cards (SGCC,
+  ApexCharts, vacuum maps); HA's own map and, from v3.4.3, HA's own charts
+  are exempt already
 
 ---
 
@@ -472,7 +431,7 @@ Pop-ups are the primary progressive disclosure mechanism — group all room cont
 |----------|---------|
 | Mobile primary | HBS footer only |
 | Desktop primary | Sidebar Card |
-| Both equally | HBS footer + Sidebar Card (`mobile: 0, tablet: 0, desktop: 20`) |
+| Both equally | HBS footer + Sidebar Card, desktop only (`sidebar-ref.md#width-breakpoints` — never `tablet: 0`) |
 
 Default "both equally": HBS is primary nav, Sidebar Card desktop-only, `is_sidebar_hidden: true` on HBS.
 
@@ -494,7 +453,7 @@ Variables live in the theme — never override with hardcoded values:
 - On → `state-active-color` (→ `accent-color`)
 - Off → `state-inactive-color` (8% black / 10% white)
 - Unavailable → icon dims to `disabled-text-color` — show dimmed, never hide
-- RGB sliders → `--bubble-range-fill` tracks light colour — do not override with static colour
+- RGB sliders → the fill (class `.bubble-range-fill`) tracks the light via `--bubble-light-color`; `--bubble-slider-fill-color` overrides it — never set that to a static colour
 
 ---
 
@@ -529,8 +488,9 @@ Variables live in the theme — never override with hardcoded values:
 > Full structure diagram + column_span table: `dashboard-system.md#sections-anatomy`
 
 Key rules:
-- Pop-ups → top-level `cards:` entries, before `sections:` block — never inside sections
-- HBS → last top-level `cards:` entry — never inside sections
+- Pop-ups → in the **last section** (`type: grid`); each takes no grid space
+- HBS → last card of that section
+- View-level `cards:` are never rendered in a sections view outside edit mode
 - `section type: grid` always for Bubble Card content
 - `column_span` on the section, not the card
 
@@ -579,33 +539,10 @@ should win instead of guessing.
 **Voice assistant alignment:**
 - `name:` must match entity friendly name — dashboard aliases break voice commands
 
-**Screen readers and keyboard navigation — know the limits.**
-Bubble Card builds its controls from styled `div` elements rather than native
-form controls. This has consequences worth stating plainly rather than
-papering over:
-- Sliders are not `<input type="range">`, so they expose no value or role to
-  assistive technology and cannot be operated with arrow keys.
-- Tap targets are `div`s with click handlers — they are generally not in the
-  tab order, so a Bubble-only dashboard is difficult to operate without a
-  pointing device.
-- Pop-ups are hash-routed overlays, not native dialogs. Focus is not trapped
-  inside them and the browser Back button, not Escape, is the reliable exit.
-
-**What to do about it.** No card option fixes this — it is architectural.
-So when a user states an accessibility requirement (screen reader use,
-keyboard-only operation, motor impairment), say so honestly and offer the
-mitigation rather than generating a dashboard that will not work for them:
-- Native HA tile, heading and area cards *do* use accessible controls
-  (`#native-interop`) — use them for anything that must be operable by
-  keyboard or screen reader, and keep Bubble Card for the visual layer.
-  HA is actively investing here: 2026.7 added status indicators that don't
-  rely on colour alone, and 2026.9 made charts a real focus stop — arrow keys
-  walk the data points, a live region announces each value, and an audio tone
-  tracks the curve. A custom graph card has none of that.
-- Voice (Assist) is often the strongest path: it bypasses the UI entirely,
-  which is why the `name:` alignment rule above matters more, not less.
-- Automate the interaction away where possible — the automate-first principle
-  is itself an accessibility strategy.
+**Screen readers / keyboard / motor impairment:** Bubble Card controls are
+styled `div`s — not operable by keyboard or screen reader. State that honestly
+and offer the mitigations in `dashboard-system.md#accessibility` (native tile /
+heading / area cards for anything that must be operable, Voice, automate-first).
 
 Never claim a generated Bubble dashboard is WCAG-conformant. The colour work
 in this skill covers contrast (WCAG 1.4.3/1.4.11) — it says nothing about
@@ -830,7 +767,7 @@ belongs on the card body itself.
 2. Start with a `separator` card as the first content item
 3. Group controls by device type within the pop-up using separators
 4. Max ~8–10 cards inside a pop-up before considering a sub-view instead
-5. Set `with_bottom_offset: true` whenever an HBS footer is present
+5. `with_bottom_offset` — only where it is read (see the pop-up mode bullets above)
 6. Use `width_desktop: "560px"` as the default — override only for camera/map
 
 ### Modules vs styles:
@@ -852,7 +789,7 @@ belongs on the card body itself.
 
 Read `references/sidebar-ref.md` before generating any Sidebar Card config.
 
-**Default for "both equally" targets:** include Sidebar Card, desktop-only (`mobile: 0, tablet: 0, desktop: 20`).
+**Default for "both equally" targets:** include Sidebar Card, desktop-only via `mobile: 0` plus a raised `breakpoints.mobile` — `tablet: 0` also hides it on desktop (upstream bug).
 Pair with HBS footer for mobile. Set `is_sidebar_hidden: true` on HBS when Sidebar Card is present.
 
 **Before delivering, confirm:**
@@ -887,133 +824,19 @@ Remind user to clear browser cache after adding new templates.
 ## §7 Recipes
 
 > **Core recipes (1–6):** `recipes-extended.md` · **5-view recipes (7–14):** `recipes-5view.md`
-> — Recipe 0 (scaffold) is below. Recipes 1–6 are in `recipes-extended.md#recipe-1-room-popup` through `#recipe-6-streamline`. Recipes 7–14 are in `recipes-5view.md`.
+> — Recipe 0 (scaffold): `recipes-extended.md#recipe-0-scaffold`. Recipes 1–6 are in `recipes-extended.md#recipe-1-room-popup` through `#recipe-6-streamline`. Recipes 7–14 are in `recipes-5view.md`.
 > — Room pop-up patterns (security, energy, vacuum, presence, bathroom, garage) are in `recipes-extended.md`.
 
 Recipe 0 is the outer view wrapper — always start here for a full dashboard.
 All YAML uses the Casa5HeyneV2 var() chain — no hardcoded colours.
 Replace placeholder entity IDs (e.g. `light.living_room`) with real entities.
 
-### Recipe 0 — Complete single-view dashboard scaffold
+### Recipe 0 — single-view scaffold
 
-The outer wrapper every dashboard needs. Pop-ups go in `cards:` at the view
-level. HBS footer is always the last card. Sections contain all other cards.
+`recipes-extended.md#recipe-0-scaffold`. Pop-ups and the HBS sit **inside the
+last section**; the visible grid is the sections before it.
 
-```yaml
-# Dashboard title matches the theme name — set in HA dashboard settings
-views:
-  - title: Home
-    path: home
-    type: sections
-    max_columns: 3          # 3 = works on tablet + desktop, wraps on mobile
-    sections:
-
-        # Section 1 — full-width header row (chip bar)
-        - type: grid
-          column_span: 3          # span all 3 columns = full width
-          cards:
-            - type: custom:bubble-card
-              card_type: sub-buttons
-              hide_main_background: true
-              sub_button:
-                bottom:
-                  - name: Chips
-                    buttons_layout: inline
-                    justify_content: flex-start
-                    group:
-                      - entity: sensor.living_room_temperature
-                        show_state: true
-                        show_icon: true
-                        fill_width: false
-                        show_background: true
-
-        # Section 2 — room control buttons
-        - type: grid
-          column_span: 2
-          cards:
-            - type: custom:bubble-card
-              card_type: button
-              button_type: name
-              name: Living Room
-              icon: mdi:sofa
-              entity: light.living_room_group
-              card_layout: large
-              button_action:
-                tap_action:
-                  action: navigate
-                  navigation_path: '#living-room'
-
-            - type: custom:bubble-card
-              card_type: button
-              button_type: name
-              name: Kitchen
-              icon: mdi:chef-hat
-              entity: light.kitchen_group
-              card_layout: large
-              button_action:
-                tap_action:
-                  action: navigate
-                  navigation_path: '#kitchen'
-
-        # Section 3 — secondary info (1 column)
-        - type: grid
-          column_span: 1
-          cards:
-            - type: custom:bubble-card
-              card_type: climate
-              entity: climate.living_room
-              name: Climate
-              card_layout: large
-
-    cards:
-
-      # ── Pop-ups (always top-level, before sections) ──────
-      # REPLACE: update hash, name, icon, entity to match your rooms
-      - type: custom:bubble-card
-        card_type: pop-up
-        hash: '#living-room'         # REPLACE: '#your-room-name'
-        name: Living Room            # REPLACE: your room name
-        icon: mdi:sofa               # REPLACE: your room icon
-        width_desktop: "560px"
-        with_bottom_offset: true
-        cards:
-          # pop-up content cards here (see Recipe 1)
-
-      - type: custom:bubble-card
-        card_type: pop-up
-        hash: '#kitchen'             # REPLACE
-        name: Kitchen                # REPLACE
-        icon: mdi:chef-hat           # REPLACE
-        width_desktop: "560px"
-        with_bottom_offset: true
-        cards:
-          # pop-up content cards here
-
-      # ── Sections (the visible card grid) ─────────────────
-      # ── HBS Footer (always last card in view) ──────────────
-      - type: custom:bubble-card
-        card_type: horizontal-buttons-stack
-        auto_order: true
-        highlight_current_view: true
-        is_sidebar_hidden: true
-        1_name: Living Room
-        1_icon: mdi:sofa
-        1_link: '#living-room'
-        1_entity: light.living_room_group
-        1_pir_sensor: binary_sensor.living_room_motion
-        2_name: Kitchen
-        2_icon: mdi:chef-hat
-        2_link: '#kitchen'
-        2_entity: light.kitchen_group
-        2_pir_sensor: binary_sensor.kitchen_motion
-```
-
-**column_span rules:**
-- `column_span: 3` on a `max_columns: 3` view = full width
-- `column_span: 2` = two-thirds width (desktop), full width (mobile auto-wrap)
-- `column_span: 1` = one-third width (desktop), full width (mobile)
-- Pop-ups do NOT go inside `sections:` — they are top-level `cards:` before the sections block
-- HBS does NOT go inside `sections:` — it is a top-level `cards:` entry after sections
+---
 
 ## §8 Pitfalls & Pre-Output Checklist
 
@@ -1043,15 +866,15 @@ views:
 
 **Dashboard structure (sections view)**
 - [ ] View type is `sections`, not `masonry`
-- [ ] Pop-ups are top-level `cards:` entries — NOT inside `sections:` block
-- [ ] HBS footer is the LAST top-level `cards:` entry — NOT inside `sections:`
+- [ ] Pop-ups and HBS are inside the last section — NOT in view-level `cards:`
+- [ ] HBS is the last card of that section
 - [ ] `column_span` set correctly on sections (max_columns value = full width)
 - [ ] `section type: grid` used for all sections containing Bubble Cards
 
 **Pop-ups**
-- [ ] Pop-up is a standalone top-level card with `cards:` block (v3.2+)
-- [ ] Pop-up is NOT inside a `horizontal-stack`, `vertical-stack`, or `sections:`
-- [ ] `with_bottom_offset: true` set when HBS footer is present
+- [ ] Pop-up is standalone: `cards:` is a **list** (`cards: []` at minimum — a bare `cards:` is `null` = legacy)
+- [ ] Pop-up is NOT inside a `horizontal-stack` or another pop-up
+- [ ] `with_bottom_offset: true` on `fit-content` / `adaptive-dialog` / HA-style pop-ups when an HBS is present
 - [ ] Hash is lowercase, hyphenated, e.g. `'#living-room'`
 - [ ] Extended recipe consulted for security / energy / vacuum / bathroom / garage rooms
 
@@ -1065,11 +888,11 @@ views:
 **Streamline Card**
 - [ ] UI-mode vs YAML-mode clarified before generating template config
 - [ ] Template + usage YAML delivered in two clearly labelled blocks
-- [ ] User reminded to clear browser cache and restart HA after adding templates
+- [ ] User reminded to hard-refresh the browser after adding templates (no HA restart)
 
 **Sidebar Card**
 - [ ] Config is at root of dashboard YAML, not inside `views:`
-- [ ] Width set to `mobile: 0, tablet: 0` for "both equally" targets
+- [ ] Desktop-only: `width.mobile: 0`, `width.tablet` ≠ 0, `breakpoints: {mobile: 1024, tablet: 1025}`
 - [ ] `bottomCard` usage flagged with known reliability warning
 - [ ] Fallback HBS-only pattern offered if user reports bottomCard issues
 
@@ -1092,15 +915,6 @@ views:
 When handing off to ha-yaml, always provide: entity_id to trigger from, desired action, service to call (e.g. `scene.turn_on`).
 When a card needs a template sensor, use `sensor.placeholder_name` with comment `# Replace with template sensor from ha-yaml skill`.
 
-
-### Additional pitfall reference
-
-See the Common Pitfalls table at the top of this file (Thought / Reality format).
-That table covers the most frequent failure modes in one place.
-
-### Performance notes
-
-> See `bubble-card-ref.md#version-compat` for pop-up lazy-loading, `background_update` deprecation, cover_background, auto_order, and Streamline JS performance notes.
 
 ## §9 Health-Check Mode
 
