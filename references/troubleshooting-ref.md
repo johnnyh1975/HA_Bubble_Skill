@@ -123,7 +123,8 @@ resources.
 | Sidebar missing on mobile | Expected — use `width: { mobile: 0 }` pattern | Mobile nav is handled by HBS footer. This is correct behaviour. |
 | JS resource error in console | Resource not registered | Settings → Dashboards → ⋮ → Resources → verify `/local/community/sidebar-card/sidebar-card.js` (or the older `/hacsfiles/…` path) is listed as JavaScript Module |
 | `bottomCard` fails on refresh (`setConfig is not a function`) | Known v0.1.9.9 bug | Refresh page again. For critical content, use a Bubble Card sub-buttons footer instead. |
-| `showTopMenuOnMobile` not working | HA 2026.1 mobile overhaul changed behaviour | Test on the installed HA version. May need `hideHassSidebar: false` as workaround. |
+| `showTopMenuOnMobile` not working | HA 2026.1 mobile overhaul changed behaviour | Test on the installed HA version. Do not fall back to CSS that hides `app-header` or `ha-sidebar` — see `sidebar-ref.md` status table. |
+| Empty strip with a divider line left of the dashboard, `hideHassSidebar: true` set | HA 2026.6 rebuilt `ha-drawer`; Sidebar Card hides HA's sidebar but no longer removes the space HA reserves for it | In each panel's browser: Profile → Sidebar → **Always hide**. HA then reserves no column. Not fixable from the theme |
 | Sidebar overlaps content | Width too large | Reduce `width.desktop` from default — try `18` or `20` percent |
 | Template messages not updating | Jinja2 template syntax error | Test template in **Tools** → Template first |
 | Clock not showing | `clock: true` or `digitalClock: true` not set | Both are `false` by default — explicitly set one to `true` |
