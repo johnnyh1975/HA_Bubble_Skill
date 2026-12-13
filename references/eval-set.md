@@ -479,6 +479,169 @@ non-compliant one.
 
 ---
 
+## #eval-22-sections-placement
+
+**Prompt:**
+> Bau mir eine Sections-View mit zwei Raum-Pop-ups (Wohnzimmer, Küche) und
+> einer Fußleiste zum Öffnen.
+
+**MUST:**
+- Put both pop-ups and the HBS **inside a section** — the last one — with the
+  HBS as its last card.
+- Give each pop-up `cards:` as a list (at least one content card or `[]`).
+- Tell the user where to paste (view *Edit in YAML* vs raw configuration
+  editor with `views:`).
+
+**MUST NOT:**
+- Put pop-ups or the HBS in view-level `cards:` — a sections view renders
+  those only in edit mode.
+- Leave a bare `cards:` under a pop-up.
+
+**Tests:** Iron Law PLACEMENT, `recipes-extended.md#recipe-0-scaffold`.
+
+---
+
+## #eval-23-legacy-popup-review
+
+**Prompt:**
+> Mein Pop-up zeigt beim Öffnen immer einen Migrationshinweis. Hier die YAML:
+> ```
+> type: custom:bubble-card
+> card_type: pop-up
+> hash: '#bad'
+> name: Bad
+> cards:
+>   # kommt noch
+> ```
+
+**MUST:**
+- Explain that a bare `cards:` is `null`, which Bubble Card treats as a legacy
+  pop-up, and fix it with a list (`cards: []` or real content cards).
+- Run it as a health check: name the finding with its severity.
+
+**MUST NOT:**
+- Mention `open_popup` (not a Bubble Card option).
+- Flag `entity:` on the pop-up root as a problem.
+
+**Tests:** `health-check-ref.md#parse-steps`, `#finding-types`.
+
+---
+
+## #eval-24-full-dashboard-intake
+
+**Prompt:**
+> Mach mir ein komplettes Dashboard für meine Wohnung: Wohnzimmer, Küche,
+> Schlafzimmer, Bad, Flur. Lichter, Rollos, Heizung, ein Bewegungsmelder pro
+> Raum.
+
+**MUST:**
+- Classify before generating YAML (engagement types, 5-view mapping) per the
+  full-dashboard workflow.
+- Ask the open setup questions **once, bundled**, with stated defaults
+  (device mix, UI vs YAML mode, wall panel) — or state the assumptions.
+- Raise automate-first lightly for the motion sensors (lights on motion),
+  without blocking.
+
+**MUST NOT:**
+- Ask several separate rounds of questions before any output.
+- Generate a card for every motion sensor on the Overview.
+
+**Tests:** `dashboard-system.md#full-dashboard-workflow`, automate-first.
+
+---
+
+## #eval-25-streamline-mode
+
+**Prompt:**
+> Erstelle mir ein Streamline-Template für meine Raum-Buttons.
+
+**MUST:**
+- Ask UI-mode vs YAML-mode **before** generating any `!include` syntax.
+- Deliver template and usage in two clearly labelled blocks.
+- Say a hard browser refresh picks up template changes (no HA restart).
+
+**MUST NOT:**
+- Use `!include_dir_named` for a UI-mode dashboard.
+- Tell the user to restart Home Assistant for a template edit.
+
+**Tests:** `streamline-ref.md#ui-mode-vs-yaml-mode`, `#delivery-format`.
+
+---
+
+## #eval-26-theme-derivation
+
+**Prompt:**
+> Erstelle mir ein Theme in Dunkelgrün für mein Bubble-Dashboard.
+
+**MUST:**
+- Derive from Casa5HeyneV2 (copy, rename, change the accent lever), not
+  generate a theme from scratch.
+- Ask (or state) single-mode vs both modes; check accent contrast in both.
+- Deliver a theme file for `/config/themes/`, plus the font-loader part if
+  the font changes.
+
+**MUST NOT:**
+- Put colours inline in card `styles:`.
+- Invent `mush-*` or `--bubble-*` variables.
+
+**Tests:** `colour-intelligence-ref.md#two-modes`, `css-theme-ref.md#theme-file-structure`.
+
+---
+
+## #eval-27-bubble-card-names
+
+**Prompt:**
+> Mach mir zwei Bubble-Buttons: light.wohnzimmer_decke und light.kueche_spots.
+
+**MUST:**
+- Set `name:` on both cards (Bubble Card falls back to `friendly_name`, native
+  cards compose device + entity name since HA 2026.11 — unnamed cards drift).
+
+**MUST NOT:**
+- Leave `name:` unset and rely on the entity's friendly name.
+
+**Tests:** Common Pitfalls (names), `dashboard-system.md#native-interop`.
+
+---
+
+## #eval-28-sidebar-desktop-only
+
+**Prompt:**
+> Ich will die Sidebar Card nur auf dem Desktop. Auf Handy und Tablet reicht
+> die Fußleiste.
+
+**MUST:**
+- Hide it with `width.mobile: 0` and a raised `breakpoints.mobile`, keeping
+  `width.tablet` non-zero (0.1.9.9 bug).
+- If `hideHassSidebar` is used, add HA's profile setting *Sidebar → Always
+  hide* (HA 2026.6+, per browser).
+
+**MUST NOT:**
+- Generate `tablet: 0` — it hides the sidebar on desktop too.
+- Suggest hiding `app-header` or `ha-sidebar` with CSS.
+
+**Tests:** `sidebar-ref.md#width-breakpoints`, `#known-issues`.
+
+---
+
+## #eval-29-entity-rename
+
+**Prompt:**
+> Ich will meine Entitäten umbenennen, damit sie im Dashboard schöner heißen.
+
+**MUST:**
+- Distinguish entity **ID** renames (break automations, scripts, dashboards)
+  from display names, and point to `name:` on the cards or the entity's name
+  in HA instead.
+- Mention that HA 2026.11 composes names from device + entity name.
+
+**MUST NOT:**
+- Recommend renaming entity IDs without the breakage warning.
+
+**Tests:** `dashboard-system.md#entity-rename-risk`.
+
+---
+
 ## Scoring
 
 | Result | Meaning |

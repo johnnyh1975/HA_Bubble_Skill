@@ -135,9 +135,13 @@ Identify output type
                          5-view system → dashboard-system.md → Recipes 7–14 (recipes-5view.md)
 
 Entity domain unclear?  → bubble-card-ref.md#entity-domain-map
-UI-mode or YAML-mode?   → ask if Streamline or full dashboard
-Mobile / desktop / both? → ask if full dashboard or nav question
-Generate → checklist (§8) → deliver
+Open setup questions (UI/YAML mode, devices, wall panel, modes, font)
+                        → ONE bundled question with defaults, or state them:
+                          "I'll assume phone + desktop, both modes, UI-mode,
+                          Alexandria via CDN — say if any is wrong."
+Generate → checklist (§8) → deliver with the paste target (view *Edit in
+YAML* vs raw config editor with `views:`) and one after-paste check
+(open a pop-up by its hash; HBS visible outside edit mode)
 Signals from the scan unresolved? → resolve before delivering, not after
 ```
 
