@@ -16,6 +16,11 @@ Checks that have caught real bugs in past releases:
   9. Frontmatter        — no stale duplicated comments in the metadata block
   10. Routing coverage    — every card type reachable from the process tree
   11. Orphan files        — every reference file is reachable from SKILL.md
+  12. Structure           — sections views carry no view-level cards:, every
+                            pop-up's cards: is a list, the test dashboard is
+                            a complete views: > sections: tree
+  13. Banned keys         — option names that do not exist upstream
+  14. Source headers      — '# Source: <component> vX' matches the SKILL.md pin
 
 Exit code 0 = clean, 1 = findings. No third-party dependencies beyond PyYAML.
 """
@@ -66,7 +71,63 @@ BANNED_VARS = {
         'correct name is mush-rgb-update-off (no "state-" segment)',
     'mush-rgb-state-update-installing':
         'correct name is mush-rgb-update-installing (no "state-" segment)',
+    '--bubble-range-fill':
+        'not a variable — .bubble-range-fill is a class; the fill follows '
+        '--bubble-light-color / --bubble-slider-fill-color',
 }
+
+# Option keys that do not exist in the upstream source. A generated key that
+# nothing reads is silently ignored — and a checker keyed on it misjudges
+# real dashboards (open_popup was the health check's "legacy pop-up" test,
+# but Bubble Card decides legacy vs standalone by `cards` being a list).
+BANNED_KEYS = {
+    'open_popup': 'not a Bubble Card option — legacy vs standalone is '
+                  '"cards is a list" (migration.js isStandalonePopUpConfig)',
+}
+
+# Fenced blocks that are not meant to parse as one YAML document.
+SKIP_MARKERS = ('WRONG', 'CORRECT', '# ...', '{module_id}', '# verify:skip')
+
+
+class _TagTolerantLoader(yaml.SafeLoader):
+    """Accepts HA's !include / !secret / !input tags as opaque values."""
+
+
+_TagTolerantLoader.add_multi_constructor('!', lambda loader, suffix, node: None)
+
+
+def _neutralise_templates(body):
+    """Jinja, JS and Streamline templates become a plain token so the YAML
+    around them can still be parsed — skipping every templated block hid 28%
+    of the examples from the parser."""
+    body = re.sub(r'\{\{.*?\}\}', 'TPL', body, flags=re.S)
+    body = re.sub(r'\{%.*?%\}', 'TPL', body, flags=re.S)
+    body = re.sub(r'\$\{.*?\}', 'TPL', body, flags=re.S)
+    return re.sub(r'\[\[.*?\]\]', 'TPL', body)
+
+
+def parse_example(body):
+    return yaml.load(_neutralise_templates(body), Loader=_TagTolerantLoader)
+
+
+def yaml_blocks(include_yaml_files=True):
+    """(location, parsed) for every parseable, non-skipped example."""
+    for f in ['SKILL.md'] + sorted(x for x in DOCS if x.startswith('references/')):
+        text = DOCS[f]
+        for m in re.finditer(r'```ya?ml\n(.*?)```', text, re.S):
+            body = m.group(1)
+            if any(mark in body for mark in SKIP_MARKERS):
+                continue
+            try:
+                yield f'{f}:{text[:m.start()].count(chr(10)) + 1}', parse_example(body)
+            except Exception:
+                continue
+    if include_yaml_files:
+        for f in sorted(glob.glob('references/*.yaml')):
+            try:
+                yield f, yaml.safe_load(open(f, encoding='utf-8'))
+            except Exception:
+                continue
 # Lines that *describe* a banned variable rather than generating it.
 NEGATION = ('does not exist', 'do not exist', 'no such', 'there is no', 'nonexistent',
             'never did', 'not exist', 'No "', 'no "', 'No `', 'no `',
@@ -154,7 +215,10 @@ def check_iron_law():
     must reference theme variables instead. So only fenced blocks that look
     like card YAML are checked.
     """
-    hex_re = re.compile(r'(color|colour)\s*:\s*["\']?#[0-9a-fA-F]{3,8}')
+    # Any *_color / *_colour key (bg_color, card_background_color, icon_color…)
+    # and any CSS property value inside a styles: block.
+    hex_re = re.compile(r'(colou?r\w*|\w+_colou?r)\s*:\s*["\']?#[0-9a-fA-F]{3,8}\b'
+                        r'|:\s*[^;{}\n]*#[0-9a-fA-F]{3,8}\b[^;]*;')
     card_markers = ('custom:bubble-card', 'card_type:', 'custom:mushroom',
                     'type: custom:', 'sub_button:')
     for f, text in DOCS.items():
@@ -207,20 +271,18 @@ def check_yaml_examples():
     scaffolds nesting `sections:` under `cards:` (a dashboard that will not
     load) and a theme line missing the space after a colon.
 
-    Blocks that legitimately do not parse as plain YAML are skipped:
-    Home Assistant's `!include*` tags, `{placeholder}` keys, Streamline's
-    `[[variable]]` templates, and deliberately-partial fragments marked with
-    an ellipsis or a WRONG/CORRECT teaching comment.
+    Templates (Jinja, `${ }`, Streamline `[[ ]]`) are neutralised and HA tags
+    (`!include`, `!secret`) accepted, so templated examples are parsed too.
+    Skipped: WRONG/CORRECT teaching blocks, `# ...` fragments, and blocks
+    marked `# verify:skip`.
     """
-    skip_markers = ('!include', '{module_id}', '{{', '[[', '# ...', '...',
-                    'WRONG', 'CORRECT', '<', '${')
     for f, text in DOCS.items():
         for m in re.finditer(r'```ya?ml\n(.*?)```', text, re.S):
             body = m.group(1)
-            if any(mark in body for mark in skip_markers):
+            if any(mark in body for mark in SKIP_MARKERS):
                 continue
             try:
-                yaml.safe_load(body)
+                parse_example(body)
             except Exception as e:
                 line = text[:m.start()].count('\n') + 1
                 fail('yaml-examples',
@@ -385,13 +447,100 @@ def check_duplicates():
                      'the ownership')
 
 
+def _walk(obj, fn):
+    fn(obj)
+    if isinstance(obj, dict):
+        for v in obj.values():
+            _walk(v, fn)
+    elif isinstance(obj, list):
+        for v in obj:
+            _walk(v, fn)
+
+
+def check_structure():
+    """Structural rules that YAML validity cannot see.
+
+    - A sections view renders view-level `cards:` only in edit mode, so
+      pop-ups or an HBS there never work (hui-sections-view.ts).
+    - Bubble Card treats a pop-up as standalone only if `cards` is a list;
+      a bare `cards:` is null = legacy + migration notice.
+    - The test dashboard must be a complete `views:` > `sections:` tree — it
+      once shipped as `sections: null` and nobody noticed.
+    """
+    for loc, doc in yaml_blocks():
+        def visit(o, loc=loc):
+            if not isinstance(o, dict):
+                return
+            if o.get('type') == 'sections' and o.get('cards'):
+                fail('structure', f'{loc}: sections view with view-level cards: '
+                                  '— not rendered outside edit mode')
+            if o.get('card_type') == 'pop-up' and not isinstance(o.get('cards'), list):
+                fail('structure', f'{loc}: pop-up {o.get("hash")} has no cards list '
+                                  '(missing or null = legacy pop-up)')
+        _walk(doc, visit)
+    for f in sorted(glob.glob('references/test-dashboard*.yaml')):
+        try:
+            d = yaml.safe_load(open(f, encoding='utf-8'))
+        except Exception:
+            continue
+        views = d.get('views') if isinstance(d, dict) else None
+        if not isinstance(views, list) or not views:
+            fail('structure', f'{f}: no views: list — not importable as a dashboard')
+            continue
+        for v in views:
+            secs = v.get('sections') if isinstance(v, dict) else None
+            if not isinstance(secs, list) or not secs:
+                fail('structure', f'{f}: view {v.get("path")!r} has no sections')
+                continue
+            for i, s in enumerate(secs):
+                if not isinstance(s, dict) or not isinstance(s.get('cards'), list) \
+                        or not s['cards']:
+                    fail('structure', f'{f}: section {i} of {v.get("path")!r} is empty')
+
+
+def check_banned_keys():
+    for f, text in DOCS.items():
+        if f in ('CHANGELOG.md',):
+            continue
+        for m in re.finditer(r'```ya?ml\n(.*?)```', text, re.S):
+            if 'WRONG' in m.group(1):
+                continue
+            for key, why in BANNED_KEYS.items():
+                for km in re.finditer(rf'^\s*-?\s*{key}\s*:', m.group(1), re.M):
+                    line = text[:m.start(1) + km.start()].count('\n') + 1
+                    fail('banned-keys', f'{f}:{line} uses `{key}:` — {why}')
+
+
+SOURCE_HEADERS = {
+    'references/bubble-card-ref.md': (r'# Source: Bubble Card v([\d.]+)', 'bubble_card'),
+    'references/mushroom-theme-ref.md': (r'# Source: Mushroom v([\d.]+)', 'mushroom'),
+    'references/graphs-ref.md': (r'# Sources: SGCC v([\d.]+)', 'sgcc'),
+}
+
+
+def check_source_headers():
+    """A reference whose header names an older component version than the
+    pin is the first sign that a sync touched the pin but not the content."""
+    skill = DOCS.get('SKILL.md', '')
+    meta = re.search(r'(?ms)^metadata:\n(.*?)^---', skill)
+    pins = dict(re.findall(r'^\s*([a-z_]+):\s*"?([^"#\s]+)"?', meta.group(1), re.M)) if meta else {}
+    for f, (rx, key) in SOURCE_HEADERS.items():
+        m = re.search(rx, DOCS.get(f, ''))
+        if not m or key not in pins:
+            continue
+        if m.group(1) != pins[key]:
+            fail('source-headers', f'{f} header says {m.group(1)}, SKILL.md pins '
+                                   f'{key} {pins[key]}')
+
+
 def main():
     for fn in (check_anchors, check_anchor_lists, check_yaml_valid,
                check_theme_symmetry, check_banned_vars, check_iron_law,
                check_yaml_examples,
                check_versions, check_skill_spec, check_frontmatter,
                check_routing_coverage, check_duplicates,
-               check_orphans):
+               check_orphans, check_structure, check_banned_keys,
+               check_source_headers):
         fn()
 
     def report(items, label):

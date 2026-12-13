@@ -128,6 +128,57 @@ def _(tree):
         "# Notes\n\n" + ("Orphaned content. " * 40), encoding="utf-8")
 
 
+@case("pop-up in view-level cards: of a sections view", "structure")
+def _(tree):
+    edit(tree, "references/recipes-extended.md",
+         "    max_columns: 3          # 3 = tablet + desktop, wraps on mobile\n",
+         "    max_columns: 3          # 3 = tablet + desktop, wraps on mobile\n"
+         "    cards:\n"
+         "      - type: custom:bubble-card\n"
+         "        card_type: pop-up\n"
+         "        hash: '#stray'\n"
+         "        cards: []\n")
+
+
+@case("pop-up whose cards: is null (legacy)", "structure")
+def _(tree):
+    edit(tree, "references/recipes-extended.md",
+         "            cards:            # a LIST — a bare `cards:` is null = legacy pop-up\n"
+         "              - type: custom:bubble-card\n"
+         "                card_type: button\n"
+         "                entity: light.living_room_group                # REPLACE\n"
+         "                name: Lights\n",
+         "            cards:\n")
+
+
+@case("test dashboard without views:", "structure")
+def _(tree):
+    p = tree / "references" / "test-dashboard.yaml"
+    text = p.read_text(encoding="utf-8")
+    p.write_text(text.replace("views:\n  - title: Test Dashboard", "title: Test Dashboard", 1)
+                 .replace("\n    ", "\n"), encoding="utf-8")
+
+
+@case("nonexistent option key (open_popup)", "banned-keys")
+def _(tree):
+    edit(tree, "references/bubble-card-ref.md",
+         "hash: '#living-room'\nname: Living Room\nicon: mdi:sofa\n",
+         "hash: '#living-room'\nopen_popup: true\nname: Living Room\nicon: mdi:sofa\n")
+
+
+@case("hex in a *_color key", "iron-law")
+def _(tree):
+    edit(tree, "references/recipes-extended.md",
+         "            name: Climate\n            card_layout: large\n",
+         "            name: Climate\n            card_layout: large\n            bg_color: '#123456'\n")
+
+
+@case("reference header older than the pin", "source-headers")
+def _(tree):
+    edit(tree, "references/mushroom-theme-ref.md",
+         "# Source: Mushroom v5.4.0", "# Source: Mushroom v5.2.2")
+
+
 def run_budget(tree: Path):
     proc = subprocess.run([sys.executable, "scripts/token_budget.py", "--check"],
                           cwd=tree, capture_output=True, text=True)

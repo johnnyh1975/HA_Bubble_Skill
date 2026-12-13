@@ -635,6 +635,7 @@ Useful for keeping a long `code:` block in its own file. It is fetched
 synchronously over XHR, so it is skipped in environments without it.
 
 ```yaml
+# verify:skip — deliberately partial fragment
 icon_badge_set:
   name: "Icon Badge Set"
   version: "1.1"

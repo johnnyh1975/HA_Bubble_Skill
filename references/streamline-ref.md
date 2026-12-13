@@ -282,6 +282,7 @@ Apply the DRY rule: create a template when the same card structure appears
 **Good template candidates:**
 
 ```yaml
+# verify:skip — two snippets: template definition, then card usage
 # Room light button — identical structure, different entity/name/icon
 room_light_template:
   default:
@@ -495,6 +496,7 @@ styles_javascript: |
 #### Templating sub_button blocks
 
 ```yaml
+# verify:skip — two snippets: template definition, then card usage
 # Template with parameterised sub-buttons
 light_with_battery:
   card:
@@ -526,6 +528,7 @@ light_with_battery:
 #### Templating tap_action navigation paths
 
 ```yaml
+# verify:skip — two snippets: template definition, then card usage
 room_nav_button:
   card:
     type: custom:bubble-card
@@ -553,6 +556,7 @@ room_nav_button:
 #### cards_javascript for dynamic card lists
 
 ```yaml
+# verify:skip — two snippets: template definition, then card usage
 # Generate a card per entity in a group
 group_lights_template:
   card:
