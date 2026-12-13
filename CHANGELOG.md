@@ -29,6 +29,78 @@ actual `var()` fallback chain in source rather than trusting documentation.
 
 ---
 
+## v1.9.0 — 2026-12-13
+
+**Upstream sync to HA 2026.12 and every pinned component, plus two silent CI
+defects that had hidden the drift.** Minor, not patch: HACS → Marketplace
+changes the install path everywhere, and the Mushroom template card and the
+Advanced History panel export are new routes, not wording.
+
+### CI — why nobody noticed the drift
+- `upstream-drift.yml` never opened an issue. `echo "drift=$?"` after
+  `check_upstream.py | tee` read **tee's** status (always 0). The 2026-12-07
+  run logged Bubble Card, Mushroom and Advanced History as BEHIND and skipped
+  the issue step. Now `${PIPESTATUS[0]}`; exit 2 (API unreachable) fails the
+  job instead of a green run that checked nothing.
+- The `upstream` label passed to `gh issue create` did not exist, so the first
+  real drift issue would have failed as well. The workflow creates it.
+- `check_upstream.py`: Bubble Card Tools is checked against its own repo
+  (it was mapped to Bubble Card's, so 1.0.2 → 1.1.1 went unreported); SGCC is
+  pinned like the rest; the latest version is the highest stable tag across
+  `releases/latest` and up to 100 version-sorted tags.
+
+### Home Assistant 2026.11 / 2026.12 (`ha_checked` 2026.10 → 2026.12)
+- **HACS is the built-in Marketplace (2026.11).** Install steps, "Add from
+  link" for Sidebar Card and SGCC, `/local/community/…` resources
+  (`/hacsfiles/…` still works), YAML-mode resources not auto-added — across
+  SKILL.md, seven references and the README.
+- **Default names diverged (2026.11).** Native cards compose device + entity
+  names; Bubble Card 3.4.3 still falls back to `friendly_name` (`getName()`),
+  which 2026.12 changed for Matter and ZHA. New rule: always set `name:` on
+  Bubble cards. Jinja example uses `area_name()` / `entity_name()`.
+- Frontend minimum browsers (wall-panel hardening); controls follow
+  `primary-color` (2026.12); `#native-first` gains automatic sections, alert
+  badge, timer list card, gauge segments.
+- **Sidebar Card `hideHassSidebar` leaves an empty column since 2026.6** —
+  checked against frontend 20261125.5: `ha-drawer` moved to the Web Awesome
+  drawer, Sidebar Card still resets `.mdc-drawer*`. Fix: HA profile Sidebar →
+  Always hide (per browser). The old `app-header` / `ha-sidebar` CSS
+  workaround is withdrawn.
+
+### Components
+- **Bubble Card 3.4.3** — bug-fix release for HA 2026.11, source-diffed (no
+  YAML key or `--bubble-*` variable change). Troubleshooting for the pop-up
+  under its backdrop, the dead pop-up card editor, close returning to the
+  previous page, the vanishing header icon, the spurious legacy notice on
+  Streamline-built pop-ups. `slide_to_close: header` is still needed for
+  custom cards; HA's own map and charts are exempt. Modal-layout offset rule.
+- **Mushroom 5.4.0** — `icon_color` on cover/fan/humidifier/media-player/
+  vacuum. **Correction:** the template card's colour key is `color`
+  (`icon_color` is deprecated) and it reads no `--mush-*` variable. New
+  `#mushroom-template-card`, including the inline-features caveat below
+  HA 2026.9.
+- **Advanced History 2.2.4** — *Add current panel to dashboard* (explore,
+  then pin to the Activity view), SGCC 4.03 dependency, More-Info tab.
+- **Bubble Card Tools 1.1.1** — default catalogue, Module Store translation
+  relay.
+- **SGCC 2026.12.2** — ships **readable source** since 2026.12.1, so the
+  "minified, unauditable" guidance is withdrawn. The argument is now weight
+  (~3.5 MB with translations) and one maintainer (graph-decision, eval-12).
+  `#sgcc-dashboard-use` / `#graph-performance` source-verified:
+  - **Corrections:** 14 chart modes (`state_timeline`); `height: auto` needs
+    a numeric `grid_options.rows` or it is a fixed 200 px; statistics periods
+    (5-minute up to 7 days); `graph_group` page order; `.sgc-plate` did not
+    exist.
+  - **Added:** `fullscreen_button`, the `!` axis limit, `language` /
+    `time_zone`.
+
+### Budget
+SKILL.md 16,989 / 17,000 tokens — every SKILL.md edit in this release was
+written to be token-neutral. The next addition there needs a move into a
+reference file first.
+
+---
+
 ## v1.8.1 — 2026-11-29
 
 **v1.8's release assets could not be installed.** The library itself is

@@ -8,7 +8,7 @@ description: >
   SYMPTOMS: hardcodes hex in YAML · uses pre-v3.2 pop-up format · places pop-up or HBS inside sections: · generates themes from scratch · uses masonry view · skips UI-mode question for Streamline · omits JS font loader · generates automations instead of navigate actions · rebuilds native HA features without advisory · reproduces paid Patreon module code.
 
 metadata:
-  version: 1.8.1
+  version: 1.9.0
   bubble_card: "3.4.3"
   streamline_card: "0.2.2"
   sidebar_card: "0.1.9.9"
@@ -16,7 +16,7 @@ metadata:
   ha_minimum: "2024.3.0"
   ha_checked: "2026.12"       # guidance verified against HA release notes
   mushroom: "5.4.0"           # verified against Mushroom source
-  sgcc: "2026.12.2"           # readable source since 2026.12.1; options README-documented
+  sgcc: "2026.12.2"           # readable source since 2026.12.1; options source-verified
   advanced_history: "2.2.4"
 ---
 
