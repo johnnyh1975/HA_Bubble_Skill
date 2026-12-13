@@ -667,6 +667,42 @@ the §8 pre-output checklist. Layout problems after migration:
 
 ---
 
+## #accessibility
+
+### Accessibility — limits and mitigations
+
+**Screen readers and keyboard navigation — know the limits.**
+Bubble Card builds its controls from styled `div` elements rather than native
+form controls. This has consequences worth stating plainly rather than
+papering over:
+- Sliders are not `<input type="range">`, so they expose no value or role to
+  assistive technology and cannot be operated with arrow keys.
+- Tap targets are `div`s with click handlers — they are generally not in the
+  tab order, so a Bubble-only dashboard is difficult to operate without a
+  pointing device.
+- Pop-ups are hash-routed overlays, not native dialogs. Focus is not trapped
+  inside them and the browser Back button, not Escape, is the reliable exit.
+
+**What to do about it.** No card option fixes this — it is architectural.
+So when a user states an accessibility requirement (screen reader use,
+keyboard-only operation, motor impairment), say so honestly and offer the
+mitigation rather than generating a dashboard that will not work for them:
+- Native HA tile, heading and area cards *do* use accessible controls
+  (`#native-interop`) — use them for anything that must be operable by
+  keyboard or screen reader, and keep Bubble Card for the visual layer.
+  HA is actively investing here: 2026.7 added status indicators that don't
+  rely on colour alone, and 2026.9 made charts a real focus stop — arrow keys
+  walk the data points, a live region announces each value, and an audio tone
+  tracks the curve. A custom graph card has none of that.
+- Voice (Assist) is often the strongest path: it bypasses the UI entirely,
+  which is why the `name:` alignment rule above matters more, not less.
+- Automate the interaction away where possible — the automate-first principle
+  is itself an accessibility strategy.
+
+Never claim a generated Bubble dashboard is WCAG-conformant (SKILL.md §2).
+
+---
+
 ## #native-interop
 
 ### Mixing native cards into a Bubble dashboard

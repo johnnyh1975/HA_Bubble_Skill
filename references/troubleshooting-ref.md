@@ -359,7 +359,7 @@ sub_button:
 | Symptom | Most likely cause | Quick fix |
 |---------|------------------|-----------|
 | System font everywhere | `extra_module_url` missing | Add `/local/alexandria-font.js` to `configuration.yaml` → restart HA |
-| JS file not found error | File not at `/config/www/` | Create at `/config/www/alexandria-font.js` — see §1 Installation step 5 |
+| JS file not found error | File not at `/config/www/` | Create at `/config/www/alexandria-font.js` — see `installation-ref.md#install-order` step 5 |
 | Works on desktop, not Companion App | Google Fonts CDN blocked | Self-host font files locally — see `typography-ref.md#alexandria` |
 | Theme applies but font still wrong | Legacy `paper-font-*` variables missing | Add all 7 `paper-font-*` variables to mode-independent theme block |
 | Font flashes on load | Google Fonts async loading (expected) | Use `font-display: block` with self-hosted files to eliminate |

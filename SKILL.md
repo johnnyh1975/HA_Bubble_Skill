@@ -57,7 +57,7 @@ the output type alone — which is why they come first.
 | Signal in the request | Do this before generating |
 |---|---|
 | Written in a language other than English | Generate `name:` labels in that language. Hashes stay ASCII. (§2 Language) |
-| Accessibility need stated — screen reader, blind, keyboard-only, motor impairment | §2 Accessibility. State the div-based limits honestly, offer native tiles / Assist / automation. Never claim WCAG conformance. |
+| Accessibility need stated — screen reader, blind, keyboard-only, motor impairment | §2 Accessibility + `dashboard-system.md#accessibility`. State the div-based limits honestly, offer native tiles / Assist / automation. Never claim WCAG conformance. |
 | Asks for battery levels, a security or door log, a weather forecast, or full media transport | Raise the native HA equivalent as **Advisory** — `dashboard-system.md#native-first`. Build it anyway if they want it. |
 | The control could be replaced by an automation (motion light, sunset blind, humidity fan) | Automate-first question. Advisory, never a gate. |
 | Names an entity domain outside Bubble's toggle/slider lists — `valve`, `water_heater`, `todo`, `image` | `bubble-card-ref.md#entity-domain-map`. Offer the native tile or an explicit `call-service`; never emit a toggle that silently does nothing. |
@@ -190,9 +190,10 @@ The three starred anchors are the core path; the other two are situational.
 **graphs-ref.md** — any graph, chart or history request:
 `#graph-decision`★ · `#sgcc-status` · `#sgcc-dashboard-use` · `#graph-performance` · `#advanced-history`
 
-**eval-set.md** — behavioural regression tests. Not read during normal
-operation; used when validating a skill release.
-`#eval-1-native-first` · `#eval-2-calendar-iron-law` · `#eval-3-cover-tilt` · `#eval-4-paid-module` · `#eval-5-mushroom-switch-colour` · `#eval-6-masonry-migration` · `#eval-7-automate-first` · `#eval-8-language` · `#eval-9-accessibility` · `#eval-10-unsupported-domain` · `#eval-11-platform-condition` · `#eval-12-graph-request` · `#eval-13-state-content` · `#eval-14-slider-inheritance` · `#eval-15-icon-override` · `#eval-16-mixed-groups` · `#eval-17-slider-range` · `#eval-18-styling-target` · `#eval-19-select-attribute` · `#eval-20-ha-style-popup` · `#eval-21-sgcc-styling`
+**installation-ref.md** — install steps, optional components, Streamline limits:
+`#install-order` · `#optional-components` · `#without-bct` · `#streamline-limits`
+
+**eval-set.md** — behavioural regression tests for releases. Never read during normal operation.
 
 **module-authoring-ref.md** — writing a Bubble Card module's `editor:` schema,
 or packaging/sharing a module: `#basic-structure` · `#field-properties` ·
@@ -228,7 +229,7 @@ bubble-card-ref.md#module-authoring first for the module's top-level structure
 `#first-steps`★ · `#cache-issues` · `#theme-not-applying` · `#popup-not-opening` · `#streamline-not-found` · `#sidebar-not-showing` · `#bubble-styling-ignored` · `#version-migration` · `#hbs-not-ordering` · `#sections-layout-issues` · `#sub-buttons-not-showing` · `#card-state-stale` · `#font-not-loading` · `#popup-z-index` · `#cardmod-overflow-clipping` · `#nested-popup-warning` · `#general-diagnostic-checklist`★
 
 **dashboard-system.md** — architecture, workflow, native-first check, device profiles, migration, view scaffolds:
-`#system-overview`★ · `#native-first` · `#navigation-layer` · `#classification-output` · `#full-dashboard-workflow` · `#entity-rename-risk` · `#entity-inventory` · `#device-type-profiles` · `#wall-panel-hardening` · `#sections-anatomy` · `#multi-view-design` · `#panel-view` · `#masonry-migration` · `#native-interop` · `#view-overview` · `#view-rooms` · `#view-scenes` · `#view-scenes-scaffold` · `#view-activity` · `#view-activity-scaffold` · `#view-settings` · `#extension-energy` · `#extension-music`
+`#system-overview`★ · `#native-first` · `#accessibility` · `#navigation-layer` · `#classification-output` · `#full-dashboard-workflow` · `#entity-rename-risk` · `#entity-inventory` · `#device-type-profiles` · `#wall-panel-hardening` · `#sections-anatomy` · `#multi-view-design` · `#panel-view` · `#masonry-migration` · `#native-interop` · `#view-overview` · `#view-rooms` · `#view-scenes` · `#view-scenes-scaffold` · `#view-activity` · `#view-activity-scaffold` · `#view-settings` · `#extension-energy` · `#extension-music`
 
 **recipes-extended.md** — room pop-up patterns + core recipes 1–6:
 `#security-popup` · `#energy-view` · `#vacuum-popup` · `#presence-panel` · `#bathroom-popup` · `#garage-popup` · `#office-popup` · `#streamline-templates-extended` · `#recipe-0-scaffold` · `#recipe-1-room-popup` · `#recipe-2-hbs` · `#recipe-3-media-player` · `#recipe-4-climate` · `#recipe-5-chip-bar` · `#recipe-6-streamline`
@@ -240,30 +241,19 @@ bubble-card-ref.md#module-authoring first for the module's top-level structure
 
 ## §1 Installation & Prerequisites
 
-> No reference file needed for installation steps — all content is in this section.
-
 ### Required components
 
 **Where:** HA 2026.11+ → **Settings → Marketplace** (HACS, built in). Older → HACS.
 
 | Component | Type | Search term | Min version |
 |-----------|------|-----------------|-------------|
-| Bubble Card | Frontend | `Bubble Card` | 3.2.0 |
+| Bubble Card | Frontend | `Bubble Card` | 3.2.0 — **3.4.3 on HA 2026.11+** |
 | Bubble Card Tools | Integration | `Bubble Card Tools` | 1.0.2 |
 | Streamline Card | Frontend | `Streamline Card` | 0.2.2 |
 | Sidebar Card | Frontend | custom repo: `https://github.com/DBuit/sidebar-card` | 0.1.9.9 |
 
 > **Sidebar Card** is not in the default catalogue. Add it by URL: Marketplace →
 > **Add from link** (needs a GitHub connection); HACS → ⋮ → Custom repositories.
-
-### Optional components — enhance theme integration
-
-| Component | Type | Search term | Adds |
-|-----------|------|-----------------|------|
-| Mushroom | Frontend | `Mushroom` | Chip cards, compact entity cards. Fully integrated with the Casa5HeyneV2 theme via the Mushroom ↔ HA ZONE 6 bridge. Without it, mushroom-theme-ref.md applies only if Mushroom is already installed. |
-| mini-graph-card | Frontend | `mini-graph-card` | Compact history graphs — small, open source, auditable. The placeholder in the Activity view and Energy extension scaffolds. Substitute the native `history-graph` / `statistics-graph` if the user wants no dependency. |
-| Statistics Graph Chart Card | Frontend | `Statistics Graph Chart Card` (add by link if not found: `https://github.com/cataseven/Statistics-Graph-Chart-Card`) | Feature-rich graphs — multiple entities, dual axes, period comparison, 14 chart modes, plus a chrome-free `sparkline` mode. Only when the graph needs more than mini-graph-card gives. Heavy (~3.5 MB with translations) — see `graphs-ref.md#sgcc-status`. |
-| Advanced History | Integration | `Advanced History` | Sidebar panel for ad-hoc history exploration, rendered with SGCC (requires it, v3.32+). Often the better answer than adding graph cards. See `graphs-ref.md#advanced-history`. |
 
 > **Declare the dependency before generating.** If a view you are about to
 > generate uses `custom:mini-graph-card`, say so and offer the native
@@ -275,61 +265,8 @@ bubble-card-ref.md#module-authoring first for the module's top-level structure
 > you want Mushroom chip bars or entity cards alongside Bubble Card. If installed,
 > the theme handles state colour integration automatically via the ZONE 6 block.
 
-### Installation order
-
-1. Install **Bubble Card** from the Marketplace. Clear browser cache.
-   *Manual installs, v3.3.0+ only:* the editor dictionaries no longer live in a
-   `translations/` folder. Delete the old folder, and if you want a localised
-   editor, copy `bubble-card-<lang>.json` from `dist/` next to `bubble-card.js`.
-   Marketplace/HACS users need do nothing — the resource path is fixed on update.
-2. Install **Bubble Card Tools** from the Marketplace (default catalogue, no
-   URL needed). 2026.11+: Install opens its setup flow. HACS: restart, then
-   Settings → Devices & Services → Add Integration → "Bubble Card Tools".
-   This creates `/config/bubble_card/modules/` for module YAML files.
-3. Install **Streamline Card** from the Marketplace. After install, copy the example
-   template file:
-   ```
-   /config/www/community/streamline-card/streamline_templates.example.yaml
-     → rename to →
-   /config/www/community/streamline-card/streamline_templates.yaml
-   ```
-   Clear browser cache and restart HA. This is the auto-load path for UI-mode users.
-4. Install **Sidebar Card** (added by link). The Marketplace registers its
-   resource (`/local/community/sidebar-card/sidebar-card.js`; `/hacsfiles/…`
-   still works). HACS or YAML-mode resources: add it as JavaScript Module.
-5. Create the **font loader file** at `/config/www/alexandria-font.js`.
-   See `typography-ref.md#alexandria` for the exact file content (CDN and
-   self-hosted variants). This file is separate from the theme YAML — both
-   are required for the font to load.
-6. Add the **Casa5HeyneV2 theme** (or your merged theme YAML) to `/config/themes/`.
-   In `configuration.yaml` add (if not already present):
-   ```yaml
-   frontend:
-     themes: !include_dir_merge_named themes
-     extra_module_url:
-       - /local/alexandria-font.js    # loads the font created in step 5
-   ```
-   Restart HA after editing `configuration.yaml`.
-   Reload themes: **Tools** → Actions → `frontend.reload_themes`.
-7. Set the theme: Profile → Theme → select your theme name.
-8. **(Optional) Install Mushroom** from the Marketplace if you want Mushroom chip
-   cards. After install, **restart HA** — the ZONE 6 Mushroom integration is not
-   hot-reloaded. The state colour mapping activates after restart.
-
-### What you get without Bubble Card Tools
-
-Bubble Card Tools enables the Module Editor and Module Store in the Bubble Card UI
-editor. Without it, Bubble Card still works fully — you just cannot install or create
-modules through the UI. Module Store descriptions are machine-translated: the
-browser's built-in translator first, then (BCT 1.1+) a server-side relay with a
-disk cache shared by every browser, then a public translation endpoint. Modules can be written manually as YAML and placed in
-`/config/bubble_card/modules/` if the integration is installed.
-
-### What Streamline Card does not support
-
-- Visual editor in the HA dashboard UI (always shows "Visual editor not supported")
-- Template inheritance (templates are self-contained, no base template chaining)
-- `!include_dir_named` in UI-mode Lovelace dashboards (YAML-mode only)
+**Install order, optional components (Mushroom, graph cards, Advanced History),
+what works without Bubble Card Tools, Streamline limits:** `installation-ref.md`.
 
 ---
 
@@ -588,33 +525,10 @@ should win instead of guessing.
 **Voice assistant alignment:**
 - `name:` must match entity friendly name — dashboard aliases break voice commands
 
-**Screen readers and keyboard navigation — know the limits.**
-Bubble Card builds its controls from styled `div` elements rather than native
-form controls. This has consequences worth stating plainly rather than
-papering over:
-- Sliders are not `<input type="range">`, so they expose no value or role to
-  assistive technology and cannot be operated with arrow keys.
-- Tap targets are `div`s with click handlers — they are generally not in the
-  tab order, so a Bubble-only dashboard is difficult to operate without a
-  pointing device.
-- Pop-ups are hash-routed overlays, not native dialogs. Focus is not trapped
-  inside them and the browser Back button, not Escape, is the reliable exit.
-
-**What to do about it.** No card option fixes this — it is architectural.
-So when a user states an accessibility requirement (screen reader use,
-keyboard-only operation, motor impairment), say so honestly and offer the
-mitigation rather than generating a dashboard that will not work for them:
-- Native HA tile, heading and area cards *do* use accessible controls
-  (`#native-interop`) — use them for anything that must be operable by
-  keyboard or screen reader, and keep Bubble Card for the visual layer.
-  HA is actively investing here: 2026.7 added status indicators that don't
-  rely on colour alone, and 2026.9 made charts a real focus stop — arrow keys
-  walk the data points, a live region announces each value, and an audio tone
-  tracks the curve. A custom graph card has none of that.
-- Voice (Assist) is often the strongest path: it bypasses the UI entirely,
-  which is why the `name:` alignment rule above matters more, not less.
-- Automate the interaction away where possible — the automate-first principle
-  is itself an accessibility strategy.
+**Screen readers / keyboard / motor impairment:** Bubble Card controls are
+styled `div`s — not operable by keyboard or screen reader. State that honestly
+and offer the mitigations in `dashboard-system.md#accessibility` (native tile /
+heading / area cards for anything that must be operable, Voice, automate-first).
 
 Never claim a generated Bubble dashboard is WCAG-conformant. The colour work
 in this skill covers contrast (WCAG 1.4.3/1.4.11) — it says nothing about
@@ -960,7 +874,7 @@ last section**; the visible grid is the sections before it.
 **Streamline Card**
 - [ ] UI-mode vs YAML-mode clarified before generating template config
 - [ ] Template + usage YAML delivered in two clearly labelled blocks
-- [ ] User reminded to clear browser cache and restart HA after adding templates
+- [ ] User reminded to hard-refresh the browser after adding templates (no HA restart)
 
 **Sidebar Card**
 - [ ] Config is at root of dashboard YAML, not inside `views:`
@@ -987,15 +901,6 @@ last section**; the visible grid is the sections before it.
 When handing off to ha-yaml, always provide: entity_id to trigger from, desired action, service to call (e.g. `scene.turn_on`).
 When a card needs a template sensor, use `sensor.placeholder_name` with comment `# Replace with template sensor from ha-yaml skill`.
 
-
-### Additional pitfall reference
-
-See the Common Pitfalls table at the top of this file (Thought / Reality format).
-That table covers the most frequent failure modes in one place.
-
-### Performance notes
-
-> See `bubble-card-ref.md#version-compat` for pop-up lazy-loading, `background_update` deprecation, cover_background, auto_order, and Streamline JS performance notes.
 
 ## §9 Health-Check Mode
 
