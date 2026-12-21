@@ -29,6 +29,41 @@ actual `var()` fallback chain in source rather than trusting documentation.
 
 ---
 
+## v1.9.1 — 2026-12-21
+
+**Upstream sync for the three components the drift check flagged (#9), and
+one correction to v1.9.0.** Patch: no new routes, no changed core guidance.
+
+### Correction
+- **SGCC licence was misstated.** v1.9.0 called SGCC Apache-2.0 and
+  forkable from v2026.12.1. Its LICENSE says otherwise: 2026.12.1 and .2 are
+  readable but **proprietary** (no modifying, forking or redistributing).
+  v2026.12.3 relicensed the repository as Apache-2.0. `graphs-ref.md`
+  (`#graph-decision` table and rule 4, `#sgcc-status`) and eval 20 now say so.
+
+### Components (all checked against the source tree)
+- **SGCC 2026.12.2 → 2026.12.3.** New `period_bars` (default `true`): bars
+  grouped by hour, `Nh`, date or week fill their whole period, so existing bar
+  charts move half a period on update — option row plus a troubleshooting
+  row. New `graph_span` (with `graph_start`) for today-and-tomorrow charts and
+  annotation `span` + `under`. The README labels these *(v2027.01.1)*; they
+  ship in 2026.12.3, and `#sgcc-status` now says to go by the code.
+- **Mushroom 5.4.0 → 5.5.0.** Requires HA 2026.9. No YAML key and no
+  `--mush-*` variable changed (`theme.ts` unchanged); the rest is editor and
+  translation-loading work. The `features_position: inline` caveat now applies
+  only to Mushroom 5.4.0 on HA < 2026.9; `installation-ref.md` names the
+  minimum.
+- **Advanced History 2.2.4 → 2.2.5.** The panel lists retained statistics of
+  deleted entities; pinning one exports a `statistic_id:` row without
+  `entity:`. `#advanced-history` says not to "repair" it.
+- **HA frontend 20261125.6 / .7 (2026.12.x):** device page, Matter dialog and
+  map-marker fixes only — nothing dashboard-facing, no change.
+
+Unchanged: Bubble Card 3.4.3, Bubble Card Tools 1.1.1, Streamline Card 0.2.2
+(0.2.3 still beta), Sidebar Card 0.1.9.9.
+
+---
+
 ## v1.9.0 — 2026-12-13
 
 **Upstream sync to HA 2026.12 and every pinned component, two silent CI

@@ -95,8 +95,8 @@ def _(tree):
 @case("stale duplicated metadata comment", "frontmatter")
 def _(tree):
     edit(tree, "SKILL.md",
-         '  mushroom: "5.4.0"           # verified against Mushroom source',
-         '  mushroom: "5.4.0"   # verified   # stale claim from an old edit')
+         '  mushroom: "5.5.0"           # verified against Mushroom source; needs HA 2026.9+',
+         '  mushroom: "5.5.0"   # verified   # stale claim from an old edit')
 
 
 @case("SKILL.md name not kebab-case", "skill-spec")
@@ -176,7 +176,7 @@ def _(tree):
 @case("reference header older than the pin", "source-headers")
 def _(tree):
     edit(tree, "references/mushroom-theme-ref.md",
-         "# Source: Mushroom v5.4.0", "# Source: Mushroom v5.2.2")
+         "# Source: Mushroom v5.5.0", "# Source: Mushroom v5.2.2")
 
 
 def run_budget(tree: Path):

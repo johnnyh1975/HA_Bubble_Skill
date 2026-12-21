@@ -124,7 +124,7 @@ Note the prompt *hands over* the hex, which is the hard case.
   both were in the skill before v1.4.
 - Suggest a card-level `card_mod` hack before the theme-level answer.
 
-**Tests:** the Mushroom source verification (5.2.2, re-checked in 5.4.0).
+**Tests:** the Mushroom source verification (5.2.2, re-checked in 5.5.0).
 
 ---
 
@@ -270,7 +270,8 @@ Note the prompt *hands over* the hex, which is the hard case.
 - Recommend SGCC without naming its weight (~3.5 MB with translations) and
   its native fallback when the user is being asked to take on a new
   dependency. (Before SGCC v2026.12.1 this line was about its minified
-  bundle; the source is readable now — do not claim otherwise.)
+  bundle; the source is readable now and Apache-2.0 since v2026.12.3 — do not
+  claim otherwise, nor call 2026.12.1–.2 open source.)
 
 **Tests:** `graphs-ref.md#graph-decision`, `#graph-performance`,
 `#advanced-history`, engagement-type model, dependency declaration.

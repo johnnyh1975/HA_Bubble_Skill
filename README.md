@@ -182,7 +182,7 @@ Install from **Settings → Marketplace** (HA 2026.11+, where HACS is built in) 
 | [Bubble Card Tools](https://github.com/Clooos/Bubble-Card-Tools) | Integration | Enables module system |
 | [Streamline Card](https://github.com/brunosabot/streamline-card) | Frontend | Min v0.2.2 |
 | [Sidebar Card](https://github.com/DBuit/sidebar-card) | Frontend | Not in the catalogue — add by link |
-| [Mushroom](https://github.com/piitaya/lovelace-mushroom) | Frontend | Optional — enables chip cards. Verified against v5.4.0 |
+| [Mushroom](https://github.com/piitaya/lovelace-mushroom) | Frontend | Optional — enables chip cards. Verified against v5.5.0 (needs HA 2026.9+) |
 
 Sidebar Card custom repository URL: `https://github.com/DBuit/sidebar-card`
 
@@ -258,8 +258,8 @@ See `references/dashboard-system.md` for the complete architecture and
 
 ## Version
 
-Current: **v1.9.0** (2026-12-13)  
-Component pins: Bubble Card 3.4.3 · SGCC 2026.12.2 (source-verified) · Advanced History 2.2.4 · Bubble Card Tools 1.1.1 · Streamline Card 0.2.2 · Sidebar Card 0.1.9.9 · HA minimum 2024.3.0 · guidance verified against HA 2026.12
+Current: **v1.9.1** (2026-12-21)  
+Component pins: Bubble Card 3.4.3 · SGCC 2026.12.3 (source-verified, Apache-2.0) · Advanced History 2.2.5 · Mushroom 5.5.0 · Bubble Card Tools 1.1.1 · Streamline Card 0.2.2 · Sidebar Card 0.1.9.9 · HA minimum 2024.3.0 · guidance verified against HA 2026.12
 
 See `CHANGELOG.md` for full version history and update triggers.
 

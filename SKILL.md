@@ -8,16 +8,16 @@ description: >
   SYMPTOMS: hardcodes hex in YAML · uses pre-v3.2 pop-up format · places pop-up or HBS in view-level cards: of a sections view · generates themes from scratch · uses masonry view · skips UI-mode question for Streamline · omits JS font loader · generates automations instead of navigate actions · rebuilds native HA features without advisory · reproduces paid Patreon module code.
 
 metadata:
-  version: 1.9.0
+  version: 1.9.1
   bubble_card: "3.4.3"
   streamline_card: "0.2.2"
   sidebar_card: "0.1.9.9"
   bubble_card_tools: "1.1.1"   # own repo: Clooos/Bubble-Card-Tools
   ha_minimum: "2024.3.0"
   ha_checked: "2026.12"       # guidance verified against HA release notes
-  mushroom: "5.4.0"           # verified against Mushroom source
-  sgcc: "2026.12.2"           # readable source since 2026.12.1; options source-verified
-  advanced_history: "2.2.4"
+  mushroom: "5.5.0"           # verified against Mushroom source; needs HA 2026.9+
+  sgcc: "2026.12.3"           # Apache-2.0 since 2026.12.3; options source-verified
+  advanced_history: "2.2.5"
 ---
 
 # HA Dashboard UX
