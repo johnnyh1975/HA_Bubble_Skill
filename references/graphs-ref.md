@@ -2,8 +2,8 @@
 # ha-bubble-dashboard skill
 # Covers: choosing a graph card, Statistics Graph Chart Card (SGCC) for
 #         dashboard use, the Advanced History panel, theming and database load.
-# Sources: SGCC v2026.12.2 source (statistics-graph-chart-card.js) plus its
-#          README, and Advanced History README v2.2.4. See #sgcc-status.
+# Sources: SGCC v2026.12.3 source (statistics-graph-chart-card.js) plus its
+#          README, and Advanced History v2.2.5 source and README. See #sgcc-status.
 
 ---
 
@@ -35,7 +35,7 @@ decision, not a feature decision:
 
 | | mini-graph-card | SGCC (`sparkline: true`) |
 |---|---|---|
-| Source | Open, auditable, forkable | Open since v2026.12.1 (minified before) — `#sgcc-status` |
+| Source | Open, auditable, forkable | Apache-2.0 since v2026.12.3 (readable but proprietary in 2026.12.1–.2, minified before) — `#sgcc-status` |
 | Size | Small, does one thing | ~1.3 MB card + ~2.2 MB translations, does many things |
 | Maintenance | Mature and slow — the maintainer has had an open call for help since 2021 and issue creation is restricted, though releases still land (HA 2026.6 card-suggestion support shipped) | Actively developed, frequent releases |
 | Scope creep risk | None | The card can do far more than a sparkline needs |
@@ -53,8 +53,8 @@ decision, not a feature decision:
 4. **Never make the whole graph capability rest on one large single-maintainer
    component by default.** That is the strongest argument for keeping
    mini-graph-card in the picture even though SGCC can technically replace it.
-   (Before v2026.12.1 the argument was auditability; SGCC's source is readable
-   now, so weight and bus factor are what remains.)
+   (The argument used to be auditability and licence; SGCC is Apache-2.0 since
+   v2026.12.3, so weight and bus factor are what remains.)
 
 **Do not reach for SGCC by default.** It is a large, feature-rich card; on a
 dashboard that needs one trend line, `mini-graph-card` or a native card is the
@@ -77,17 +77,20 @@ type.
 - **Card type:** `custom:statistics-graph-chart-card`
 - **Minimum HA:** 2024.1.0.
 
-> **Readable source since v2026.12.1.** Up to v4.09 SGCC shipped as a
-> minified bundle and this skill could only document it from the README. From
-> v2026.12.1 the repository ships the card as plain, readable JavaScript
-> (Apache-2.0), so it can be read, audited and — if ever needed — forked like
-> the other components. `#sgcc-dashboard-use` and `#graph-performance` were
-> checked against the v2026.12.2 source; performance figures quoted from the
-> README remain upstream's measurements.
+> **Readable since v2026.12.1, open source since v2026.12.3.** Up to v4.09 SGCC
+> shipped as a minified bundle. v2026.12.1 and .2 ship readable JavaScript under
+> a **proprietary** licence — reading allowed, modifying, forking and
+> redistributing not. v2026.12.3 relicensed the repository as **Apache-2.0**,
+> so from there it can be audited and — if ever needed — forked like the other
+> components. `#sgcc-dashboard-use` and `#graph-performance` were checked
+> against the v2026.12.3 source; performance figures quoted from the README
+> remain upstream's measurements. **The README's version labels run ahead of
+> the releases:** options it marks *(v2027.01.1)* — `period_bars`,
+> `graph_span`, span `under` — already ship in 2026.12.3. Go by the code.
 
 **Checking the installed version.** Since v2026.12.1 the first line of the
 file is the version: `grep -m1 'VERSION = ' statistics-graph-chart-card.js`
-(e.g. `VERSION = "2026.12.2"`). Older bundles keep it in the string table:
+(e.g. `VERSION = "2026.12.3"`). Older bundles keep it in the string table:
 `grep -o "'4\.[0-9][0-9]'" statistics-graph-chart-card.js`. The version
 scheme changed with that release — `v4.09` was followed by `v2026.12.1`, so
 the `(v4.0x)` markers in this file are older than any calendar version. The
@@ -102,7 +105,7 @@ Practical consequences to raise when it matters:
   2.2 MB — heavy for one sparkline, and noticeable on low-end wall panels.
 - **One maintainer, one large file.** Development is active, but issues are
   the channel the repository sets up (issue templates, no contribution
-  guide). If the maintainer stopped, a fork is now possible; the practical
+  guide). If the maintainer stopped, a fork is possible from v2026.12.3 (Apache-2.0); the practical
   fallback for most dashboards is still native cards.
 - Pin expectations accordingly for wall panels and other unattended displays,
   where a broken card is not noticed quickly.
@@ -145,6 +148,9 @@ entities:
 | `fullscreen_button: true` | **v2026.12.1.** A corner button opens the card over the whole browser window (Esc or the button closes it); hidden in sparkline mode. **Pairs well with Bubble pop-ups:** keep a compact graph in the pop-up and offer fullscreen for detail. While fullscreen, the card stops touch events from leaving it, so a pop-up's slide-to-close never sees the drag — no `slide_to_close: header` needed for that view. |
 | `lower_bound: "!0"` | **v2026.12.1.** Third bound form besides hard (`0`) and soft (`"~0"`): the axis follows the data but never crosses the limit. The sensible default for power, energy and other never-negative series. Same for `upper_bound` and the `_secondary` variants. |
 | `language` / `time_zone` | Default `auto` follows each viewer's HA profile. Pin both on a **wall panel** (`language: de`, `time_zone: server`) so every viewer sees the same date labels and window boundaries. |
+| `period_bars` | **v2026.12.3, default `true`.** Bars grouped by `hour`, `Nh`, `date` or `week` fill the whole period they stand for, as on HA's Energy dashboard — the 12:00 bar stands between the 12:00 and 13:00 labels. **Existing bar charts change on update** (bars move half a period); `period_bars: false` restores the old placement. Keep the default next to native energy cards. |
+| `graph_span` | **v2026.12.3.** How long a `graph_start`-anchored window runs: `48h`, `2d`, `1w`, `1mo`, `1y`. `graph_start: day` + `graph_span: 2d` shows today and tomorrow 00:00–24:00 — the spot-price/forecast chart. Without `graph_start` it does nothing (console warning); a rolling window stays `hours_to_show`. |
+| annotation `span` + `under` | **v2026.12.3.** `under: <entity on this card>` shades only the area under that entity's line instead of the full chart height — the way HA's own history shades a heating thermostat. |
 
 **Chart pages (`graph_group`) are the real space lever.** A graphs view is
 usually a stack of near-identical cards — the same window, the same picker, the
@@ -254,7 +260,7 @@ reasonable choice on a wall panel.
 
 ### Advanced History — the exploration panel
 
-**Advanced History** (integration, default store catalogue, v2.2.4 at time of
+**Advanced History** (integration, default store catalogue, v2.2.5 at time of
 writing) adds a Home Assistant sidebar *panel* that keeps the familiar History
 workflow but renders with SGCC. It can also optionally replace the native
 history graph inside entity More Info dialogs.
@@ -300,6 +306,12 @@ heights, temporary grid sizing) are stripped. Deselected targets export as
 `enabled: false`, or with *Hide entities on load* as `enabled: true` +
 `auto_hide: true`. If the native flow cannot open, the panel shows copyable
 YAML (a vertical stack when there are two graphs).
+
+**Deleted entities (2.2.5).** The target picker also lists *Retained
+statistics* — long-term statistics of entities that no longer exist. Pinned,
+such a series exports as a `statistic_id:` row **without** `entity:` (and
+`group_by: raw` becomes `hour`). That is correct: SGCC reads it from the
+statistics database. Do not "repair" it into an `entity:` row.
 
 This is the recommended path when a user wants a graph on the Activity view
 but cannot say exactly which: explore in the panel, then pin the one that

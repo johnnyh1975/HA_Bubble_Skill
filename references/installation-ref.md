@@ -59,7 +59,7 @@
 
 | Component | Type | Search term | Adds |
 |-----------|------|-----------------|------|
-| Mushroom | Frontend | `Mushroom` | Chip cards, compact entity cards. Fully integrated with the Casa5HeyneV2 theme via the Mushroom ↔ HA ZONE 6 bridge. Without it, mushroom-theme-ref.md applies only if Mushroom is already installed. |
+| Mushroom | Frontend | `Mushroom` | Chip cards, compact entity cards. **5.5.0+ needs HA 2026.9** — on older HA stay on 5.4.0. Fully integrated with the Casa5HeyneV2 theme via the Mushroom ↔ HA ZONE 6 bridge. Without it, mushroom-theme-ref.md applies only if Mushroom is already installed. |
 | mini-graph-card | Frontend | `mini-graph-card` | Compact history graphs — small, open source, auditable. The placeholder in the Activity view and Energy extension scaffolds. Substitute the native `history-graph` / `statistics-graph` if the user wants no dependency. |
 | Statistics Graph Chart Card | Frontend | `Statistics Graph Chart Card` (add by link if not found: `https://github.com/cataseven/Statistics-Graph-Chart-Card`) | Feature-rich graphs — multiple entities, dual axes, period comparison, 14 chart modes, plus a chrome-free `sparkline` mode. Only when the graph needs more than mini-graph-card gives. Heavy (~3.5 MB with translations) — see `graphs-ref.md#sgcc-status`. |
 | Advanced History | Integration | `Advanced History` | Sidebar panel for ad-hoc history exploration, rendered with SGCC (requires it, v3.32+). Often the better answer than adding graph cards. See `graphs-ref.md#advanced-history`. |
