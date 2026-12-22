@@ -2,7 +2,7 @@
 import json, pathlib, textwrap
 import yaml
 HERE = pathlib.Path(__file__).parent
-VERSION = "0.1"
+VERSION = "0.2"
 # English: German, French, Spanish, Italian, Dutch
 T = {
  "What each device shows": ["Was jedes Gerät zeigt", "Affichage par appareil", "Qué muestra cada dispositivo", "Cosa mostra ogni dispositivo", "Wat elk apparaat toont"],
@@ -13,8 +13,8 @@ T = {
  "Sidebar, open": ["Seitenleiste, offen", "Barre latérale, ouverte", "Barra lateral, abierta", "Barra laterale, aperta", "Zijbalk, open"],
  "Sidebar, collapsed": ["Seitenleiste, eingeklappt", "Barre latérale, réduite", "Barra lateral, contraída", "Barra laterale, compressa", "Zijbalk, ingeklapt"],
  "Neither": ["Nichts davon", "Aucune", "Ninguna", "Nessuna", "Geen van beide"],
- "Phone up to (empty = 767)": ["Handy bis (leer = 767)", "Téléphone jusqu'à (vide = 767)", "Móvil hasta (vacío = 767)", "Telefono fino a (vuoto = 767)", "Telefoon tot (leeg = 767)"],
- "Tablet up to (empty = 1279)": ["Tablet bis (leer = 1279)", "Tablette jusqu'à (vide = 1279)", "Tableta hasta (vacío = 1279)", "Tablet fino a (vuoto = 1279)", "Tablet tot (leeg = 1279)"],
+ "Phone up to (empty = automatic)": ["Handy bis (leer = automatisch)", "Téléphone jusqu'à (vide = automatique)", "Móvil hasta (vacío = automático)", "Telefono fino a (vuoto = automatico)", "Telefoon tot (leeg = automatisch)"],
+ "Tablet up to (empty = automatic)": ["Tablet bis (leer = automatisch)", "Tablette jusqu'à (vide = automatique)", "Tableta hasta (vacío = automático)", "Tablet fino a (vuoto = automatico)", "Tablet tot (leeg = automatisch)"],
  "Sidebar": ["Seitenleiste", "Barre latérale", "Barra lateral", "Barra laterale", "Zijbalk"],
  "Buttons of the floating bar as a menu": ["Buttons der schwebenden Leiste als Menü", "Boutons de la barre flottante comme menu", "Botones de la barra flotante como menú", "Pulsanti della barra fluttuante come menu", "Knoppen van de zwevende balk als menu"],
  "After the first card": ["Nach der ersten Karte", "Après la première carte", "Después de la primera tarjeta", "Dopo la prima scheda", "Na de eerste kaart"],
@@ -33,7 +33,7 @@ MODES = [("bar", "Floating button bar"), ("open", "Sidebar, open"), ("small", "S
 FORM = [
  {"type": "expandable", "title": "What each device shows", "icon": "mdi:devices", "expanded": True, "schema": [
   pick("phone", "Phone", "bar", *(m for m in MODES if m[0] != "open")), pick("tablet", "Tablet", "small", *MODES), pick("desktop", "Desktop", "open", *MODES),
-  {"type": "grid", "schema": [px("phone_max", "Phone up to (empty = 767)", 300, 4000), px("tablet_max", "Tablet up to (empty = 1279)", 300, 4000)]}]},
+  {"type": "grid", "schema": [px("phone_max", "Phone up to (empty = automatic)", 300, 4000), px("tablet_max", "Tablet up to (empty = automatic)", 300, 4000)]}]},
  {"type": "expandable", "title": "Sidebar", "icon": "mdi:dock-left", "expanded": True, "schema": [
   pick("menu", "Buttons of the floating bar as a menu", "first", ("first", "After the first card"), ("top", "Above all cards"), ("bottom", "Below all cards"), ("none", "Do not show")),
   px("width", "Width when open (empty = 280)", 160, 600),

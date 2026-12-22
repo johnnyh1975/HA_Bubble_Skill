@@ -57,8 +57,15 @@ const addStyle = (where, text) => { const s = el('style', '', where); s.textCont
 const num = (v, f) => (Number(v) > 0 ? Number(v) : f);
 
 // ---------- What each device shows ----------
-const upTo = { phone: num(cfg.phone_max, 767), tablet: num(cfg.tablet_max, 1279) };
-const device = () => (innerWidth <= upTo.phone ? 'phone' : innerWidth <= upTo.tablet ? 'tablet' : 'desktop');
+// By itself: narrow or a small touch screen (also turned sideways) is a phone, any
+// other touch screen a tablet, the rest a desktop. Own limits go by width alone.
+const touch = window.matchMedia('(pointer: coarse)');
+const device = () => {
+  const phone = num(cfg.phone_max, 0), tablet = num(cfg.tablet_max, 0);
+  if (innerWidth <= (phone || (touch.matches ? 599 : 767))) return 'phone';
+  if (!phone && touch.matches && Math.min(screen.width, screen.height) < 600) return 'phone';
+  return (tablet ? innerWidth <= tablet : touch.matches) ? 'tablet' : 'desktop';
+};
 const wanted = (d) => cfg[d] || { phone: 'bar', tablet: 'small', desktop: 'open' }[d];
 const slot = (d) => 'bubble-rail-' + d;
 const remembered = (d) => { try { return localStorage.getItem(slot(d)); } catch (e) { return null; } };
@@ -176,6 +183,7 @@ listen(button, 'click', () => {
   apply();
 });
 listen(window, 'resize', apply);
+listen(touch, 'change', apply);
 listen(window, 'location-changed', () => setTimeout(apply, 50));
 listen(window, 'popstate', () => setTimeout(apply, 50));
 listen(window, 'hashchange', paint);

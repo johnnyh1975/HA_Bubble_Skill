@@ -1,14 +1,16 @@
-# Bubble Rail (prototype, 0.1)
+# Bubble Rail (prototype, 0.2)
 
 One Bubble Card module for phone, tablet and desktop. Each device shows either
 the floating button bar (`horizontal-buttons-stack`) or a collapsible sidebar
 on the left.
 
-| Device | Default | Up to |
+| Device | Default | Recognized by |
 |---|---|---|
-| Phone | floating button bar | 767 px |
-| Tablet | sidebar, collapsed | 1279 px |
-| Desktop | sidebar, open | – |
+| Phone | floating button bar | touch screen with a short side under 600 px, or a window up to 767 px (touch: 599 px) |
+| Tablet | sidebar, collapsed | any other touch screen, wall panels included |
+| Desktop | sidebar, open | everything else |
+
+`phone_max` and `tablet_max` (px) replace the recognition with fixed widths.
 
 ## Setup
 

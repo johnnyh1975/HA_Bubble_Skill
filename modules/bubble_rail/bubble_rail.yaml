@@ -1,6 +1,6 @@
 bubble_rail:
   name: "Bubble Rail"
-  version: "0.1"
+  version: "0.2"
   creator: "johnnyh1975"
   is_global: true
   description: |
@@ -66,7 +66,7 @@ bubble_rail:
       - type: grid
         schema:
         - name: phone_max
-          label: Phone up to (empty = 767)
+          label: Phone up to (empty = automatic)
           selector:
             number:
               min: 300
@@ -74,7 +74,7 @@ bubble_rail:
               mode: box
               unit_of_measurement: px
         - name: tablet_max
-          label: Tablet up to (empty = 1279)
+          label: Tablet up to (empty = automatic)
           selector:
             number:
               min: 300
@@ -185,19 +185,19 @@ bubble_rail:
         "Nessuna",
         "Geen van beide"
        ],
-       "Phone up to (empty = 767)": [
-        "Handy bis (leer = 767)",
-        "Téléphone jusqu'à (vide = 767)",
-        "Móvil hasta (vacío = 767)",
-        "Telefono fino a (vuoto = 767)",
-        "Telefoon tot (leeg = 767)"
+       "Phone up to (empty = automatic)": [
+        "Handy bis (leer = automatisch)",
+        "Téléphone jusqu'à (vide = automatique)",
+        "Móvil hasta (vacío = automático)",
+        "Telefono fino a (vuoto = automatico)",
+        "Telefoon tot (leeg = automatisch)"
        ],
-       "Tablet up to (empty = 1279)": [
-        "Tablet bis (leer = 1279)",
-        "Tablette jusqu'à (vide = 1279)",
-        "Tableta hasta (vacío = 1279)",
-        "Tablet fino a (vuoto = 1279)",
-        "Tablet tot (leeg = 1279)"
+       "Tablet up to (empty = automatic)": [
+        "Tablet bis (leer = automatisch)",
+        "Tablette jusqu'à (vide = automatique)",
+        "Tableta hasta (vacío = automático)",
+        "Tablet fino a (vuoto = automatico)",
+        "Tablet tot (leeg = automatisch)"
        ],
        "Sidebar": [
         "Seitenleiste",
@@ -339,8 +339,15 @@ bubble_rail:
       const num = (v, f) => (Number(v) > 0 ? Number(v) : f);
 
       // ---------- What each device shows ----------
-      const upTo = { phone: num(cfg.phone_max, 767), tablet: num(cfg.tablet_max, 1279) };
-      const device = () => (innerWidth <= upTo.phone ? 'phone' : innerWidth <= upTo.tablet ? 'tablet' : 'desktop');
+      // By itself: narrow or a small touch screen (also turned sideways) is a phone, any
+      // other touch screen a tablet, the rest a desktop. Own limits go by width alone.
+      const touch = window.matchMedia('(pointer: coarse)');
+      const device = () => {
+        const phone = num(cfg.phone_max, 0), tablet = num(cfg.tablet_max, 0);
+        if (innerWidth <= (phone || (touch.matches ? 599 : 767))) return 'phone';
+        if (!phone && touch.matches && Math.min(screen.width, screen.height) < 600) return 'phone';
+        return (tablet ? innerWidth <= tablet : touch.matches) ? 'tablet' : 'desktop';
+      };
       const wanted = (d) => cfg[d] || { phone: 'bar', tablet: 'small', desktop: 'open' }[d];
       const slot = (d) => 'bubble-rail-' + d;
       const remembered = (d) => { try { return localStorage.getItem(slot(d)); } catch (e) { return null; } };
@@ -458,6 +465,7 @@ bubble_rail:
         apply();
       });
       listen(window, 'resize', apply);
+      listen(touch, 'change', apply);
       listen(window, 'location-changed', () => setTimeout(apply, 50));
       listen(window, 'popstate', () => setTimeout(apply, 50));
       listen(window, 'hashchange', paint);
