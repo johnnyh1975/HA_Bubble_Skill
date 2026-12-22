@@ -1,6 +1,6 @@
 bubble_rail:
   name: "Bubble Rail"
-  version: "0.5"
+  version: "0.6"
   creator: "johnnyh1975"
   is_global: true
   description: |
@@ -373,12 +373,11 @@ bubble_rail:
         .wide { --ha-card-background: transparent; --ha-card-border-width: 0; --ha-card-box-shadow: none; }
         .small .wide { display: none !important; }
         .foot:not(:empty) { flex: none; padding: 0 8px 12px; text-align: center; }
-        .small .foot { flex: none; padding: 0 0 52px; }
+        .small .foot { padding: 0; }
         .toggle { all: unset; box-sizing: border-box; border: 1px solid var(--divider-color); position: absolute; inset-inline-end: -15px; bottom: 44px; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--primary-text-color); --mdc-icon-size: 20px; border-radius: 50%; background: var(--bubble-rail-background, var(--ha-card-background, var(--card-background-color))); box-shadow: 0 1px 4px rgba(0, 0, 0, .32); }
         .toggle::before { content: ''; position: absolute; inset: -8px; border-radius: 50%; }
         .toggle:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
         .toggle ha-icon { display: flex; transition: transform .25s ease; }
-        .small + .toggle { inset-inline-end: 16px; bottom: 16px; width: 40px; height: 40px; border: none; background: none; box-shadow: none; --mdc-icon-size: 24px; }
         .small + .toggle ha-icon { transform: rotate(180deg); }
         :host(:dir(rtl)) .toggle ha-icon { scale: -1 1; }
         @media (prefers-reduced-motion: reduce) { .toggle ha-icon { transition: none !important; } }`);
