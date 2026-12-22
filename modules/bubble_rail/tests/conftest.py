@@ -292,7 +292,11 @@ class Coverage:
 coverage = Coverage()
 
 
+notes = []
+
+
 def pytest_terminal_summary(terminalreporter):
+    for line in notes: terminalreporter.write_line(line)
     if not any(coverage.hit): return
     total, missed = coverage.report()
     terminalreporter.write_sep("-", f"Bubble Rail in Chrome: {100 * (total - len(missed)) / total:.1f} % of {total} code lines fully executed")

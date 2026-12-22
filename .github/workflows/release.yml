@@ -115,7 +115,7 @@ jobs:
           mkdir -p "dist/$SKILL_NAME"
           # The bundle is what users install as a skill. Repository tooling
           # and development history are not part of it.
-          rsync -a --exclude '.git' --exclude '.github' --exclude 'dist' \
+          rsync -a --exclude '.git' --exclude '.github' --exclude 'dist' --exclude 'modules' \
                    --exclude '__pycache__' --exclude '.DS_Store' \
                    --exclude 'scripts' \
                    --exclude 'CHANGELOG-v*-detail.md' \
