@@ -186,7 +186,11 @@ const apply = () => {
   if (!shown) { root.style.removeProperty('--bubble-content-inline-start'); return; }
   const w = (mode === 'small' ? narrow : wide) + 'px';
   // On a phone the open rail lies over the page instead of squeezing it
-  const space = (mode === 'small' || d === 'phone' ? narrow : wide) + 'px';
+  // Sections keep their distance, in other views the arrow needs its own room
+  const at = location.pathname.split('/')[2], views = me.dash.views || [];
+  const view = views.find((v) => v.path === at) || views[Number(at) || 0];
+  const room = d !== 'phone' && view?.type === 'sections' ? 0 : 16;
+  const space = (mode === 'small' || d === 'phone' ? narrow : wide) + room + 'px';
   root.style.setProperty('--bubble-rail-width', w);
   root.style.setProperty('--bubble-rail-space', space);
   // Pop-ups center themselves on what is left of the page
@@ -195,8 +199,8 @@ const apply = () => {
   button.setAttribute('aria-expanded', String(mode !== 'small'));
   button.title = mode === 'small' ? unfold : fold;
   button.setAttribute('aria-label', button.title);
-  const view = root.shadowRoot.querySelector('#view');
-  if (view) host.style.setProperty('--bubble-rail-top', getComputedStyle(view).paddingTop);
+  const area = root.shadowRoot.querySelector('#view');
+  if (area) host.style.setProperty('--bubble-rail-top', getComputedStyle(area).paddingTop);
   if (!built) build();
   paint();
 };
@@ -214,7 +218,7 @@ const watch = new MutationObserver(apply);
 watch.observe(box, { attributes: true, attributeFilter: ['class'] });
 stops.push(() => watch.disconnect());
 
-window.bubbleRail = {
+const me = window.bubbleRail = {
   root, dash, key,
   join(c, name) {
     if (name && !c.title) c.title = name;

@@ -1,4 +1,4 @@
-# Bubble Rail (prototype, 0.6)
+# Bubble Rail (prototype, 0.7)
 
 One Bubble Card module for phone, tablet and desktop. Each device shows either
 the floating button bar (`horizontal-buttons-stack`) or a collapsible sidebar
