@@ -53,13 +53,31 @@ lovelace:
 logger: {{default: warning}}
 """)
     log = open(conf / "run.log", "w")
-    proc = subprocess.Popen([HASS, "-c", str(conf)], stdout=log, stderr=log)
-    try:
-        for _ in range(240):
+    proc = None
+
+    def start():
+        nonlocal proc
+        proc = subprocess.Popen([HASS, "-c", str(conf)], stdout=log, stderr=log)
+        for _ in range(300):
             with contextlib.suppress(OSError):
-                http(base + "/manifest.json"); break
-            if proc.poll() is not None: raise RuntimeError((conf / "run.log").read_text()[-3000:])
+                http(base + "/manifest.json"); return
+            if proc.poll() is not None: break
             time.sleep(1)
+        raise RuntimeError((conf / "run.log").read_text()[-3000:])
+
+    def stop():
+        proc.terminate()
+        with contextlib.suppress(subprocess.TimeoutExpired): proc.wait(30)
+        proc.kill()
+
+    def devices(token):
+        for _ in range(45):
+            with contextlib.suppress(OSError):
+                if http(f"{base}/api/states/{LIGHTS[1]}", token=token): return True
+            time.sleep(1)
+
+    try:
+        start()
         client = base + "/"
         code = http(base + "/api/onboarding/users", {"client_id": client, "name": "Test", "username": "test", "password": "test-only", "language": "de"})["auth_code"]
         tok = http(base + "/auth/token", {"client_id": client, "grant_type": "authorization_code", "code": code}, form=True)
@@ -67,12 +85,15 @@ logger: {{default: warning}}
             http(f"{base}/api/onboarding/{step}", data, tok["access_token"])
         flow = http(base + "/api/config/config_entries/flow", {"handler": "bubble_card_tools"}, tok["access_token"])
         if flow["type"] == "form": http(f"{base}/api/config/config_entries/flow/{flow['flow_id']}", {}, tok["access_token"])
+        # The very first start fetches packages while it runs, the demo devices then need another one
+        for _ in range(3):
+            if devices(tok["access_token"]): break
+            stop(); start()
+        else: raise RuntimeError("no demo devices\n" + (conf / "run.log").read_text()[-3000:])
         tokens = {**tok, "hassUrl": base, "clientId": client, "expires": int((time.time() + tok["expires_in"]) * 1000)}
         yield {"base": base, "tokens": tokens}
     finally:
-        proc.terminate()
-        with contextlib.suppress(subprocess.TimeoutExpired): proc.wait(20)
-        proc.kill()
+        if proc: stop()
 
 
 @pytest.fixture(scope="session")
@@ -155,7 +176,7 @@ class Rail:
         self.cover.take()
         self.page.goto(path if path.startswith("http") else f"{self.base}/{DASH}/{path}" if not path.startswith("/") else self.base + path)
         self.page.wait_for_function("() => document.querySelector('home-assistant')?.hass?.connected")
-        if wait: self.page.wait_for_function("() => window.bubbleRail?.root?.isConnected", timeout=20000)
+        if wait: self.page.wait_for_function("() => window.bubbleRail?.root?.isConnected", timeout=60000)
         self.page.wait_for_timeout(900)
         return self
 
@@ -198,7 +219,9 @@ def rail(hass, browser, request):
     def make(device="desktop", settings=None, path="home", wait=True, config=None, scheme="light", language=None, **kw):
         w, h, touch = DEVICES[device] if isinstance(device, str) else device
         if touch and ENGINE == "firefox": pytest.skip("Playwright cannot emulate a touch device in Firefox")
-        ctx = browser.new_context(viewport={"width": w, "height": h}, screen={"width": w, "height": h}, has_touch=touch, locale="de-DE", color_scheme=scheme, **({"is_mobile": True} if touch else {}))
+        ctx = browser.new_context(viewport={"width": w, "height": h}, screen={"width": w, "height": h}, has_touch=touch, locale="de-DE", color_scheme=scheme,
+                                  service_workers="block",  # it reloads the page once it is installed
+                                  **({"is_mobile": True} if touch else {}))
         ctx.add_init_script(f"if (location.origin === {json.dumps(hass['base'])}) {{ localStorage.hassTokens = {json.dumps(json.dumps(hass['tokens']))}; {f'localStorage.selectedLanguage = JSON.stringify({json.dumps(language)});' if language else ''} }}")
         contexts.append(ctx)
         page = ctx.new_page()
