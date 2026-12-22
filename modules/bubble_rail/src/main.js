@@ -15,7 +15,7 @@ if (card.blRailInside) {
   const tap = this.config.button_action?.tap_action || this.config.tap_action;
   const me = card.getRootNode().host;
   me.blRailPath = tap?.action === 'navigate' ? tap.navigation_path : null;
-  window.bubbleRail?.join?.(me, this.config.name);
+  window.bubbleRail?.join?.(me, this.config.name, tap);
   return `@container (max-width: 120px) {
     .bubble-name-container, .bubble-sub-button-container, .bubble-buttons-container { display: none !important; }
     .bubble-main-icon-container { background: none !important; margin: 0 !important; min-width: 100% !important; min-height: 100% !important; }
@@ -26,31 +26,35 @@ if (card.blRailInside) {
 }
 
 // The floating bar stays the card it is, it only shows on the devices set for it
-const css = type === 'horizontal-buttons-stack' ? '.horizontal-buttons-stack-card:not(.editor) { display: var(--bubble-rail-bar, block) !important; }' : '';
+// and a footer of sub-buttons starts beside the arrow. Dashboards without a rail get none of this.
+const css = () => (!window.bubbleRail?.on ? '' : type === 'horizontal-buttons-stack' ? '.horizontal-buttons-stack-card:not(.editor) { display: var(--bubble-rail-bar, block) !important; }' : type === 'sub-buttons' ? `
+  ha-card.footer-mode:not(.editor) { --bubble-sub-buttons-content-inline-start: calc(var(--bubble-content-inline-start, var(--ha-sidebar-width, 0px)) + var(--bubble-rail-room, 0px)) !important; }
+  @media (max-width: 600px) { ha-card.footer-mode:not(.editor) { inset-inline-start: calc(var(--bubble-sub-buttons-content-inline-start) + 8px) !important; width: calc(100% - var(--bubble-sub-buttons-content-inline-start) - 16px) !important; } }` : '');
 
 // ---------- Settings: the pop-up #sidebar, its cards fill the rail ----------
-const dash = root.lovelace?.config || {};
+const dash = root.lovelace?.config || {}, version = '//VERSION';
 const old = window.bubbleRail;
-if (old && old.root === root && old.dash === dash) return css;
+if (old && old.root === root && old.dash === dash && old.version === version) return css();
+// A dashboard that was left must not touch the rail of the open one
+if (!root.isConnected) return css();
 let pop = null, bar = null;
 const search = (o) => {
   if (!o || typeof o !== 'object') return;
   if (o.type === 'custom:bubble-card') {
-    if (!pop && o.card_type === 'pop-up' && o.hash === '#sidebar') pop = o;
+    if (!pop && o.card_type === 'pop-up' && o.hash === '#sidebar' && ![].concat(o.modules || []).includes('!bubble_rail')) pop = o;
     if (!bar && o.card_type === 'horizontal-buttons-stack') bar = o;
   }
   for (const v of Object.values(o)) search(v);
 };
 search(dash.views);
-if (pop && [].concat(pop.modules || []).includes('!bubble_rail')) pop = null;
 const cfg = pop?.bubble_rail || {};
 const key = pop ? JSON.stringify([pop.cards, cfg, bar]) : '';
-if (old && old.root === root && old.key === key) { old.dash = dash; return css; }
+if (old && old.root === root && old.key === key && old.version === version) { old.dash = dash; old.refresh(); return css(); }
 old?.destroy();
-if (!pop) { window.bubbleRail = { root, dash, key, update() {}, destroy() {} }; return css; }
+if (!pop) { window.bubbleRail = { root, dash, key, version, refresh() {}, update() {}, destroy() {} }; return css(); }
 
 const box = root.shadowRoot.querySelector('#view')?.parentNode;
-if (!box) return css;
+if (!box) return css();
 const ha = document.querySelector('home-assistant');
 const stops = [];
 const listen = (target, name, fn) => { target.addEventListener(name, fn); stops.push(() => target.removeEventListener(name, fn)); };
@@ -70,7 +74,14 @@ const device = () => {
 };
 const wanted = (d) => cfg[d] || { phone: 'bar', tablet: 'small', desktop: 'open' }[d];
 const slot = (d) => 'bubble-rail-' + d;
-const remembered = (d) => { try { return localStorage.getItem(slot(d)); } catch (e) { return null; } };
+// The choice made with the arrow, valid until the form asks for something else
+const local = {};
+const remembered = (d) => {
+  let v = local[d];
+  if (!v) try { v = localStorage.getItem(slot(d)); } catch (e) { /* no storage */ }
+  const [from, to] = String(v || '').split(':');
+  return from === wanted(d) && ['open', 'small'].includes(to) ? to : null;
+};
 const wide = num(cfg.width, 280), narrow = 80;
 
 stops.push(addStyle(root.shadowRoot, `
@@ -92,7 +103,7 @@ const host = document.createElement('div');
 host.id = 'bubble-rail';
 const shadow = host.attachShadow({ mode: 'open' });
 addStyle(shadow, `
-  :host { display: flex; box-sizing: border-box; padding-block: 8px; padding-inline: 8px 0; container-type: inline-size; }
+  :host { display: flex; box-sizing: border-box; padding-block: 8px calc(8px + var(--safe-area-inset-bottom, 0px)); padding-inline: 8px 0; container-type: inline-size; }
   .panel { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box; border-radius: 36px; background: var(--bubble-rail-background, var(--ha-card-background, var(--card-background-color))); box-shadow: 0 1px 4px rgba(0, 0, 0, .16); }
   .cards { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 8px; padding: 8px; box-sizing: border-box; }
   .cards::-webkit-scrollbar { display: none; }
@@ -111,13 +122,14 @@ addStyle(shadow, `
   .count { position: absolute; top: 0; inset-inline-end: 0; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; font: 700 12px/20px var(--ha-font-family-body, Roboto, sans-serif); text-align: center; color: #000; background: var(--warning-color, #ffa600); }
   .toggle .count { top: -4px; inset-inline-end: -4px; }
   :host(:not(.float)) .toggle .count, :host(.up) .toggle .count { display: none; }
-  .toggle { all: unset; box-sizing: border-box; border: 1px solid var(--divider-color); position: absolute; inset-inline-end: -15px; bottom: 44px; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--primary-text-color); --mdc-icon-size: 20px; border-radius: 50%; background: var(--bubble-rail-background, var(--ha-card-background, var(--card-background-color))); box-shadow: 0 1px 4px rgba(0, 0, 0, .32); }
+  .toggle { all: unset; box-sizing: border-box; border: 1px solid var(--divider-color); position: absolute; inset-inline-end: -15px; bottom: calc(44px + var(--safe-area-inset-bottom, 0px)); width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--primary-text-color); --mdc-icon-size: 20px; border-radius: 50%; background: var(--bubble-rail-background, var(--ha-card-background, var(--card-background-color))); box-shadow: 0 1px 4px rgba(0, 0, 0, .32); }
   .toggle::before { content: ''; position: absolute; inset: -8px; border-radius: 50%; }
   .toggle:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
   .toggle ha-icon { display: flex; transition: transform .25s ease; }
   .small + .toggle ha-icon { transform: rotate(180deg); }
   :host(:dir(rtl)) .toggle ha-icon { scale: -1 1; }
   /* Floating bar instead of the rail: only the messages, as a bell above the bar */
+  .voice { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: pre-line; }
   .tray { display: none; }
   :host(.bar) { pointer-events: none; }
   :host(.bar) .panel, :host(.bar) .toggle { display: none; }
@@ -168,19 +180,22 @@ const center = (e, tries = 0) => {
     inner.lastElementChild.className = 'bubble-rail-center';
   }
 };
-let built = null, seat = null;
+let built = null, news = null;
 
 // ---------- Messages: one per line, or one per <li> as in Sidebar Card ----------
 const tell = () => {
   const box = el('ul', 'messages', foot), bell = el('button', 'bell', foot);
-  box.setAttribute('role', 'status');
+  const voice = el('div', 'voice', shadow);
+  voice.setAttribute('role', 'status');
   bell.type = 'button';
   el('ha-icon', '', bell).setAttribute('icon', 'mdi:bell-outline');
   const count = el('span', 'count', bell);
   bell.addEventListener('click', () => {
-    if (host.classList.contains('bar')) bell.setAttribute('aria-expanded', String(tray.classList.toggle('show')));
+    if (host.classList.contains('bar')) { tray.classList.toggle('show'); said(); }
     else button.click();
   });
+  // Only as a bell above the bar does it open something of its own
+  const said = () => { if (host.classList.contains('bar')) bell.setAttribute('aria-expanded', String(tray.classList.contains('show'))); else bell.removeAttribute('aria-expanded'); };
   const show = (lines) => {
     box.replaceChildren();
     for (const [icon, text] of lines) {
@@ -190,16 +205,20 @@ const tell = () => {
       el('span', '', li).textContent = text;
     }
     count.textContent = badge.textContent = lines.length;
-    bell.title = lines.map((l) => l[1]).join('\n');
+    bell.title = voice.textContent = lines.map((l) => l[1]).join('\n');
+    bell.setAttribute('aria-label', lines.length + ': ' + lines.map((l) => l[1]).join(', '));
     box.hidden = bell.hidden = badge.hidden = !lines.length;
     if (!lines.length) tray.classList.remove('show');
   };
   const read = (result) => {
     const raw = String(result ?? ''), found = [];
     const add = (text, icon) => {
-      const m = /^([a-z][a-z0-9]*:[a-z0-9-]+)(?:\s+|$)(.*)$/s.exec(text.replace(/\s+/g, ' ').trim());
-      const words = m ? m[2] : text.replace(/\s+/g, ' ').trim();
-      if (words) found.push([icon || m?.[1] || 'mdi:information-outline', words]);
+      const line = text.replace(/\s+/g, ' ').trim();
+      let m = /^([a-z][a-z0-9_-]*):[a-z0-9][a-z0-9_-]*(?= |$)/.exec(line);
+      // "co2:1200 ppm" is no icon, only sets that exist are
+      if (m && !['mdi', 'hass'].includes(m[1]) && !window.customIcons?.[m[1]] && !window.customIconsets?.[m[1]]) m = null;
+      const words = m ? line.slice(m[0].length).trim() : line;
+      if (words) found.push([icon || m?.[0] || 'mdi:information-outline', words]);
     };
     if (/<li[\s>]/i.test(raw)) {
       for (const li of new DOMParser().parseFromString(raw, 'text/html').querySelectorAll('li')) add(li.textContent, li.querySelector('ha-icon')?.getAttribute('icon'));
@@ -209,14 +228,24 @@ const tell = () => {
   // A broken template says so instead of silently showing nothing
   const fail = (text) => { console.warn('Bubble Rail: messages', text); show([['mdi:alert-outline', String(text)]]); };
   show([]);
-  let stop = null, dead = false;
-  ha.hass.connection.subscribeMessage((r) => {
-    if (dead) return;
-    if (r.error) { if (r.level !== 'WARNING') fail(r.error); } else show(read(r.result));
-  }, { type: 'render_template', template: String(cfg.messages), report_errors: true })
-    .then((f) => { if (dead) f(); else stop = f; }, (e) => { if (!dead) fail(e?.message || e); });
-  stops.push(() => { dead = true; stop?.(); });
-  return (place) => { if (box.parentNode !== place || place.firstChild !== box) place.prepend(box, bell); };
+  let end = null;
+  const start = () => {
+    let stop = null, dead = false;
+    end = () => { dead = true; stop?.(); end = null; };
+    ha.hass.connection.subscribeMessage((r) => {
+      if (dead) return;
+      if (r.error) { if (r.level !== 'WARNING') fail(r.error); } else show(read(r.result));
+    }, { type: 'render_template', template: String(cfg.messages), report_errors: true })
+      .then((f) => { if (dead) f(); else stop = f; }, (e) => { if (!dead) fail(e?.message || e); });
+  };
+  start();
+  stops.push(() => { end?.(); voice.remove(); });
+  return {
+    seat(place) { if (box.parentNode !== place || place.firstChild !== box) place.prepend(box, bell); said(); },
+    said,
+    // Nobody listens on a dashboard that was left
+    listen(on) { if (on && !end) start(); else if (!on) end?.(); },
+  };
 };
 const build = () => {
   built = cards.map((c) => {
@@ -235,11 +264,13 @@ const build = () => {
 
 // ---------- Open page ----------
 const members = new Set();
+const plain = (path) => { try { return decodeURI(path); } catch (e) { return path; } };
 const paint = () => {
+  const page = plain(location.pathname), hash = plain(location.hash);
   for (const c of members) {
     if (!c.isConnected) { members.delete(c); continue; }
-    const p = c.blRailPath;
-    const on = !!p && (p.startsWith('#') ? p === location.hash : p === location.pathname + location.hash || (p === location.pathname && !location.hash));
+    const p = plain(c.blRailPath || '');
+    const on = !!p && (p.startsWith('#') ? p === hash : p === page + hash);
     if (on === c.blRailOn) continue;
     c.blRailOn = on;
     if (on) c.style.setProperty('--bubble-button-main-background-color', 'color-mix(in srgb, var(--bubble-accent-color, var(--primary-color)) 30%, var(--card-background-color, transparent))');
@@ -264,18 +295,20 @@ const hideHa = (want) => {
 };
 
 // ---------- Apply ----------
-let shown = false, float = false, up = false;
+let shown = false, float = false, up = false, gone = false;
 const apply = () => {
+  if (gone) return;
   const d = device(), want = wanted(d);
   shown = want === 'open' || want === 'small';
   const mode = shown ? remembered(d) || want : want;
   root.style.setProperty('--bubble-rail-bar', want === 'bar' ? 'block' : 'none');
   hideHa(shown && cfg.hide_ha_sidebar === true && root.isConnected);
-  bare.media = [].concat(cfg.hide_header || []).includes(d) ? 'all' : 'not all';
-  const bar = want === 'bar' && !!cfg.messages && !box.classList.contains('edit-mode');
+  const editing = box.classList.contains('edit-mode');
+  bare.media = !editing && [].concat(cfg.hide_header || []).includes(d) ? 'all' : 'not all';
+  const bar = want === 'bar' && !!cfg.messages && !editing;
   host.classList.toggle('bar', bar);
   host.hidden = !shown && !bar;
-  if (cfg.messages && (shown || bar)) { seat ??= tell(); seat(bar ? tray : foot); }
+  if (cfg.messages && (shown || bar)) { news ??= tell(); news.seat(bar ? tray : foot); }
   if (!shown) {
     up = float = false;
     host.classList.remove('float', 'up');
@@ -284,9 +317,10 @@ const apply = () => {
     root.style.setProperty('--bubble-rail-space', '0px');
     return;
   }
-  const at = location.pathname.split('/')[2], views = me.dash.views || [];
-  const index = Math.max(views.findIndex((v) => v.path === at), Number(at) || 0), view = views[index];
-  float = [].concat(cfg.float_on || []).map(String).some((p) => p === view?.path || p === String(index) || p === location.pathname);
+  // The open view, found the way Home Assistant does
+  const at = plain(location.pathname).split('/')[2] || '0', views = me.dash.views || [];
+  const index = Math.max(views.findIndex((v, i) => v.path === at || i === Number(at)), 0), view = views[index];
+  float = [].concat(cfg.float_on || []).map(String).some((p) => p === view?.path || p === String(index) || plain(p) === plain(location.pathname));
   if (!float) up = false;
   host.classList.toggle('float', float);
   host.classList.toggle('up', up);
@@ -294,10 +328,11 @@ const apply = () => {
   const w = (small ? narrow : wide) + 'px';
   // On a phone the open rail lies over the page instead of squeezing it
   // Sections keep their distance, in other views the arrow needs its own room
-  const room = d !== 'phone' && view?.type === 'sections' ? 0 : 16;
+  const room = d !== 'phone' && view?.type === 'sections' && innerWidth > 600 ? 0 : 16;
   const space = (float ? 0 : (small || d === 'phone' ? narrow : wide) + room) + 'px';
   root.style.setProperty('--bubble-rail-width', w);
   root.style.setProperty('--bubble-rail-space', space);
+  root.style.setProperty('--bubble-rail-room', float ? '0px' : 16 - room + 'px');
   // Pop-ups center themselves on what is left of the page
   root.style.setProperty('--bubble-content-inline-start', `calc(var(--ha-sidebar-width, 0px) + ${space})`);
   panel.classList.toggle('small', small);
@@ -309,17 +344,26 @@ const apply = () => {
   if (!built) build();
   paint();
 };
-const sink = () => { tray.classList.remove('show'); if (up) { up = false; apply(); } };
+const sink = (back) => {
+  tray.classList.remove('show');
+  news?.said();
+  if (!up) return;
+  up = false;
+  // Keyboard users continue at the button, not at the top of the page
+  if (back && shadow.activeElement) button.focus();
+  apply();
+};
 listen(button, 'click', () => {
   if (float) { up = !up; apply(); return; }
-  const d = device(), next = panel.classList.contains('small') ? 'open' : 'small';
-  try { localStorage.setItem(slot(d), next); } catch (e) { cfg[d] = next; }
+  const d = device();
+  local[d] = wanted(d) + ':' + (panel.classList.contains('small') ? 'open' : 'small');
+  try { localStorage.setItem(slot(d), local[d]); } catch (e) { /* then only until the page is reloaded */ }
   apply();
 });
 listen(window, 'resize', apply);
 listen(touch, 'change', apply);
 listen(window, 'pointerdown', (e) => { if (!e.composedPath().includes(host)) sink(); });
-listen(window, 'keydown', (e) => { if (e.key === 'Escape') sink(); });
+listen(window, 'keydown', (e) => { if (e.key === 'Escape') sink(true); });
 for (const name of ['location-changed', 'popstate']) listen(window, name, () => { sink(); setTimeout(apply, 50); });
 listen(window, 'hashchange', paint);
 const watch = new MutationObserver(apply);
@@ -327,20 +371,37 @@ watch.observe(box, { attributes: true, attributeFilter: ['class'] });
 stops.push(() => watch.disconnect());
 
 const me = window.bubbleRail = {
-  root, dash, key,
-  join(c, name) {
-    if (name && !c.title) c.title = name;
-    if (!members.has(c)) { members.add(c); paint(); }
+  root, dash, key, version, on: true, refresh: apply,
+  join(c, name, tap) {
+    // A template as name would only show its source as a tooltip
+    if (name?.trim?.() && !/\{[%{]/.test(name)) c.title = name;
+    if (members.has(c)) return;
+    members.add(c);
+    // Bubble buttons only know pointers, the menu has to work with the keyboard as well
+    if (tap?.action === 'navigate') {
+      c.tabIndex = 0;
+      c.setAttribute('role', 'link');
+      c.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' || e.composedPath()[0] !== c) return;
+        history.pushState(null, '', c.blRailPath);
+        window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
+      });
+    }
+    paint();
   },
   update(h) {
-    if (!root.isConnected) hideHa(false);
-    else if (shown && built) for (const e of built) e.hass = h;
+    // Home Assistant parks a panel after five minutes in the background and brings it back
+    const here = root.isConnected;
+    hideHa(here && shown && cfg.hide_ha_sidebar === true);
+    news?.listen(here);
+    if (here && shown && built) for (const e of built) e.hass = h;
   },
   destroy() {
+    gone = true;
     stops.forEach((f) => f());
     hideHa(false);
     host.remove();
-    for (const v of ['bar', 'width', 'space']) root.style.removeProperty('--bubble-rail-' + v);
+    for (const v of ['bar', 'width', 'space', 'room']) root.style.removeProperty('--bubble-rail-' + v);
     root.style.removeProperty('--bubble-content-inline-start');
   },
 };
@@ -350,4 +411,4 @@ if (!window.bubbleRailFeed) {
 }
 box.insertBefore(host, root.shadowRoot.querySelector('#view'));
 apply();
-return css;
+return css();

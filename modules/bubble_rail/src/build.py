@@ -2,7 +2,7 @@
 import json, pathlib, textwrap
 import yaml
 HERE = pathlib.Path(__file__).parent
-VERSION = "0.11"
+VERSION = "0.12"
 # English: German, French, Spanish, Italian, Dutch
 T = {
  "Messages": ["Meldungen", "Messages", "Mensajes", "Messaggi", "Meldingen"],
@@ -68,7 +68,7 @@ def used(o):
         for v in o: yield from used(v)
 assert set(used(FORM)) == set(T), set(used(FORM)) ^ set(T)
 assert all(len(v) == 5 for v in T.values())
-js = (HERE / "main.js").read_text().replace("//I18N", (HERE / "i18n.js").read_text().replace("//WORDS", json.dumps(T, ensure_ascii=False, indent=1)).strip())
+js = (HERE / "main.js").read_text().replace("//VERSION", VERSION).replace("//I18N", (HERE / "i18n.js").read_text().replace("//WORDS", json.dumps(T, ensure_ascii=False, indent=1)).strip())
 assert not any(s in js for s in ("{{", "{%", "{#")), "Bubble Card would read this as Jinja"
 code = "${(() => {\n" + textwrap.indent(js.strip(), "  ") + "\n})()}"
 class Plain(yaml.SafeDumper):

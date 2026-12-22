@@ -1,0 +1,36 @@
+name: bubble-rail
+
+# Tests of modules/bubble_rail in a real Home Assistant, in three browser engines.
+on:
+  push:
+    paths: ["modules/bubble_rail/**", ".github/workflows/bubble-rail.yml"]
+  pull_request:
+    paths: ["modules/bubble_rail/**", ".github/workflows/bubble-rail.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bubble-rail-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    env:
+      RAIL_BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install uv
+      - run: modules/bubble_rail/tests/setup.sh
+      - run: python3 -m pytest -q modules/bubble_rail/tests
