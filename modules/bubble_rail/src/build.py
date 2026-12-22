@@ -2,7 +2,7 @@
 import json, pathlib, textwrap
 import yaml
 HERE = pathlib.Path(__file__).parent
-VERSION = "0.2"
+VERSION = "0.3"
 # English: German, French, Spanish, Italian, Dutch
 T = {
  "What each device shows": ["Was jedes Gerät zeigt", "Affichage par appareil", "Qué muestra cada dispositivo", "Cosa mostra ogni dispositivo", "Wat elk apparaat toont"],
@@ -22,7 +22,7 @@ T = {
  "Below all cards": ["Unter allen Karten", "Sous toutes les cartes", "Debajo de todas las tarjetas", "Sotto tutte le schede", "Onder alle kaarten"],
  "Do not show": ["Nicht anzeigen", "Ne pas afficher", "No mostrar", "Non mostrare", "Niet tonen"],
  "Width when open (empty = 280)": ["Breite, wenn offen (leer = 280)", "Largeur ouverte (vide = 280)", "Ancho abierta (vacío = 280)", "Larghezza aperta (vuoto = 280)", "Breedte indien open (leeg = 280)"],
- "Background (empty = as the page)": ["Hintergrund (leer = wie die Seite)", "Arrière-plan (vide = comme la page)", "Fondo (vacío = como la página)", "Sfondo (vuoto = come la pagina)", "Achtergrond (leeg = zoals de pagina)"],
+ "Background (empty = as cards)": ["Hintergrund (leer = wie Karten)", "Arrière-plan (vide = comme les cartes)", "Fondo (vacío = como las tarjetas)", "Sfondo (vuoto = come le schede)", "Achtergrond (leeg = zoals kaarten)"],
  "Hide the Home Assistant sidebar meanwhile": ["Seitenleiste von Home Assistant solange ausblenden", "Masquer la barre latérale de Home Assistant pendant ce temps", "Ocultar mientras tanto la barra lateral de Home Assistant", "Nascondere intanto la barra laterale di Home Assistant", "Zijbalk van Home Assistant ondertussen verbergen"],
 }
 def pick(name, label, default, *options):
@@ -37,7 +37,7 @@ FORM = [
  {"type": "expandable", "title": "Sidebar", "icon": "mdi:dock-left", "expanded": True, "schema": [
   pick("menu", "Buttons of the floating bar as a menu", "first", ("first", "After the first card"), ("top", "Above all cards"), ("bottom", "Below all cards"), ("none", "Do not show")),
   px("width", "Width when open (empty = 280)", 160, 600),
-  {"name": "background", "label": "Background (empty = as the page)", "selector": {"ui_color": {}}},
+  {"name": "background", "label": "Background (empty = as cards)", "selector": {"ui_color": {}}},
   {"name": "hide_ha_sidebar", "label": "Hide the Home Assistant sidebar meanwhile", "selector": {"boolean": {}}}]},
 ]
 ABOUT = """One module for phone, tablet and desktop: your floating button bar or a

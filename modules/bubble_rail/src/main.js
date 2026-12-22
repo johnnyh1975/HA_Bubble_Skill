@@ -18,6 +18,8 @@ if (card.blRailInside) {
   window.bubbleRail?.join?.(me, this.config.name);
   return `@container (max-width: 120px) {
     .bubble-name-container, .bubble-sub-button-container, .bubble-buttons-container { display: none !important; }
+    .bubble-main-icon-container { background: none !important; margin: 0 !important; min-width: 100% !important; min-height: 100% !important; }
+    .bubble-main-icon { color: var(--primary-text-color) !important; opacity: 1 !important; }
     ${type === 'button' ? (this.config.button_type === 'slider' ? '.bubble-range-slider { pointer-events: none !important; }' : '.bubble-icon-container { pointer-events: none !important; }') : ''}
     ${type === 'separator' ? '.bubble-icon, .bubble-name { display: none !important; } .bubble-line { margin: 0 8px !important; }' : ''}
   }`;
@@ -69,7 +71,7 @@ const device = () => {
 const wanted = (d) => cfg[d] || { phone: 'bar', tablet: 'small', desktop: 'open' }[d];
 const slot = (d) => 'bubble-rail-' + d;
 const remembered = (d) => { try { return localStorage.getItem(slot(d)); } catch (e) { return null; } };
-const wide = num(cfg.width, 280), narrow = 72;
+const wide = num(cfg.width, 280), narrow = 80;
 
 stops.push(addStyle(root.shadowRoot, `
   #bubble-rail { position: fixed; z-index: 5; bottom: 0; top: var(--bubble-rail-top, 56px); inset-inline-start: var(--ha-sidebar-width, 0px); width: var(--bubble-rail-width); transition: width .25s ease; }
@@ -81,24 +83,31 @@ const host = document.createElement('div');
 host.id = 'bubble-rail';
 const shadow = host.attachShadow({ mode: 'open' });
 addStyle(shadow, `
-  :host { display: flex; flex-direction: column; box-sizing: border-box; container-type: inline-size; background: var(--bubble-rail-background, var(--lovelace-background, var(--primary-background-color))); }
-  .cards { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 8px; padding: 12px 8px; box-sizing: border-box; }
+  :host { display: flex; box-sizing: border-box; padding-block: 8px; padding-inline: 8px 0; container-type: inline-size; }
+  .panel { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box; border-radius: 36px; background: var(--bubble-rail-background, var(--ha-card-background, var(--card-background-color))); box-shadow: 0 1px 4px rgba(0, 0, 0, .16); }
+  .cards { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 8px; padding: 8px; box-sizing: border-box; }
   .cards::-webkit-scrollbar { display: none; }
   .cards > * { flex: none; min-width: 0; }
+  .wide { --ha-card-background: transparent; --ha-card-border-width: 0; --ha-card-box-shadow: none; }
   .small .wide { display: none !important; }
-  .foot { padding: 8px; display: flex; }
-  .foot button { all: unset; box-sizing: border-box; width: 56px; height: 42px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--primary-text-color); border-radius: var(--bubble-button-border-radius, var(--bubble-border-radius, 28px)); background: var(--bubble-button-main-background-color, var(--bubble-main-background-color, var(--background-color-2, var(--secondary-background-color)))); }
-  .foot button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
-  .foot ha-icon { transition: transform .25s ease; }
+  .foot { padding: 8px; border-top: 1px solid var(--divider-color); }
+  .foot button { all: unset; box-sizing: border-box; width: 100%; height: 56px; padding-inline: 16px; display: flex; align-items: center; gap: 20px; overflow: hidden; white-space: nowrap; cursor: pointer; color: var(--secondary-text-color); font: 600 13px var(--ha-font-family-body, Roboto, sans-serif); border-radius: 28px; transition: background .2s ease; }
+  .foot button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
+  @media (hover: hover) { .foot button:hover { background: var(--secondary-background-color); } }
+  .foot ha-icon { flex: none; transition: transform .25s ease; }
   .small + .foot ha-icon { transform: rotate(180deg); }
-  :host(:dir(rtl)) .foot ha-icon { scale: -1 1; }`);
+  .small + .foot span { display: none; }
+  :host(:dir(rtl)) .foot ha-icon { scale: -1 1; }
+  @media (prefers-reduced-motion: reduce) { .foot * { transition: none !important; } }`);
 if (cfg.background) host.style.setProperty('--bubble-rail-background', /^[a-z][a-z-]*$/.test(cfg.background) ? `var(--${cfg.background}-color, ${cfg.background})` : cfg.background);
-const list = el('nav', 'cards', shadow);
-const button = el('button', '', el('div', 'foot', shadow));
+const panel = el('div', 'panel', shadow);
+const list = el('nav', 'cards', panel);
+const button = el('button', '', el('div', 'foot', panel));
 button.type = 'button';
-button.title = ha.hass.localize?.('ui.sidebar.sidebar_toggle') || 'Toggle sidebar';
-button.setAttribute('aria-label', button.title);
-el('ha-icon', '', button).setAttribute('icon', 'mdi:chevron-left');
+const lang = (ha.hass.locale?.language || 'en').split('-')[0];
+const [fold, unfold] = { de: ['Einklappen', 'Ausklappen'], fr: ['Réduire', 'Développer'], es: ['Contraer', 'Expandir'], it: ['Comprimi', 'Espandi'], nl: ['Inklappen', 'Uitklappen'] }[lang] || ['Collapse', 'Expand'];
+el('ha-icon', '', button).setAttribute('icon', 'mdi:chevron-double-left');
+el('span', '', button).textContent = fold;
 
 // ---------- Cards, plus the buttons of the floating bar as a menu ----------
 const menu = [];
@@ -172,6 +181,8 @@ const apply = () => {
   root.style.setProperty('--bubble-content-inline-start', `calc(var(--ha-sidebar-width, 0px) + ${space})`);
   list.classList.toggle('small', mode === 'small');
   button.setAttribute('aria-expanded', String(mode !== 'small'));
+  button.title = mode === 'small' ? unfold : fold;
+  button.setAttribute('aria-label', button.title);
   const view = root.shadowRoot.querySelector('#view');
   if (view) host.style.setProperty('--bubble-rail-top', getComputedStyle(view).paddingTop);
   if (!built) build();
