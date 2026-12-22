@@ -2,9 +2,11 @@
 import json, pathlib, textwrap
 import yaml
 HERE = pathlib.Path(__file__).parent
-VERSION = "0.9"
+VERSION = "0.10"
 # English: German, French, Spanish, Italian, Dutch
 T = {
+ "Messages": ["Meldungen", "Messages", "Mensajes", "Messaggi", "Meldingen"],
+ "Template, one message per line, icon in front if you like (mdi:bell Text)": ["Template, eine Meldung pro Zeile, auf Wunsch mit Icon davor (mdi:bell Text)", "Modèle, un message par ligne, avec une icône devant si souhaité (mdi:bell Texte)", "Plantilla, un mensaje por línea, con un icono delante si se quiere (mdi:bell Texto)", "Template, un messaggio per riga, con un'icona davanti se si vuole (mdi:bell Testo)", "Template, één melding per regel, desgewenst met een icoon ervoor (mdi:bell Tekst)"],
  "Only a floating button on these views": ["Nur schwebender Knopf auf diesen Ansichten", "Seulement un bouton flottant sur ces vues", "Solo un botón flotante en estas vistas", "Solo un pulsante fluttuante in queste viste", "Alleen een zwevende knop op deze weergaven"],
  "Hide the header on": ["Kopfzeile ausblenden auf", "Masquer l'en-tête sur", "Ocultar la cabecera en", "Nascondere l'intestazione su", "Kopregel verbergen op"],
  "What each device shows": ["Was jedes Gerät zeigt", "Affichage par appareil", "Qué muestra cada dispositivo", "Cosa mostra ogni dispositivo", "Wat elk apparaat toont"],
@@ -43,6 +45,8 @@ FORM = [
   px("width", "Width when open (empty = 280)", 160, 600),
   {"name": "background", "label": "Background (empty = as cards)", "selector": {"ui_color": {}}},
   {"name": "hide_ha_sidebar", "label": "Hide the Home Assistant sidebar meanwhile", "selector": {"boolean": {}}}]},
+ {"type": "expandable", "title": "Messages", "icon": "mdi:bell-outline", "schema": [
+  {"name": "messages", "label": "Template, one message per line, icon in front if you like (mdi:bell Text)", "selector": {"template": {}}}]},
 ]
 ABOUT = """One module for phone, tablet and desktop: your floating button bar or a
 collapsible sidebar on the left, whichever you choose per device.
@@ -58,7 +62,7 @@ directly needs at least one Bubble Card, the floating bar counts.
 def used(o):
     if isinstance(o, dict):
         for k, v in o.items():
-            if k in ("label", "title") and isinstance(v, str): yield v
+            if k in ("label", "title", "description") and isinstance(v, str): yield v
             else: yield from used(v)
     elif isinstance(o, list):
         for v in o: yield from used(v)

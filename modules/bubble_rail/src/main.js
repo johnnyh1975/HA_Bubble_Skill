@@ -99,8 +99,18 @@ addStyle(shadow, `
   .cards > * { flex: none; min-width: 0; }
   .wide { --ha-card-background: transparent; --ha-card-border-width: 0; --ha-card-box-shadow: none; }
   .small .wide { display: none !important; }
-  .foot:not(:empty) { flex: none; padding: 0 8px 12px; text-align: center; }
-  .small .foot { padding: 0; }
+  .foot:not(:empty) { flex: none; padding: 0 8px 12px; text-align: center; display: flex; flex-direction: column; }
+  .foot > * { flex: none; min-width: 0; height: auto; }
+  .small .foot { padding: 0 8px; }
+  .messages { margin: 0 0 8px; padding: 4px 0; max-height: 216px; overflow: hidden auto; scrollbar-width: none; list-style: none; text-align: start; border-radius: 28px; background: color-mix(in srgb, var(--warning-color, #ffa600) 16%, transparent); }
+  .messages li { display: flex; align-items: center; gap: 14px; min-height: 40px; padding: 4px 16px 4px 17px; box-sizing: border-box; font: 600 13px/1.35 var(--ha-font-family-body, Roboto, sans-serif); color: var(--primary-text-color); overflow-wrap: anywhere; }
+  .messages ha-icon { flex: none; }
+  .messages[hidden], .bell[hidden], .count[hidden], .panel:not(.small) .bell, .small .messages { display: none; }
+  .bell { all: unset; position: relative; display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; margin-bottom: 80px; cursor: pointer; border-radius: 50%; color: var(--primary-text-color); background: color-mix(in srgb, var(--warning-color, #ffa600) 16%, transparent); }
+  .bell:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
+  .count { position: absolute; top: 0; inset-inline-end: 0; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; font: 700 12px/20px var(--ha-font-family-body, Roboto, sans-serif); text-align: center; color: #000; background: var(--warning-color, #ffa600); }
+  .toggle .count { top: -4px; inset-inline-end: -4px; }
+  :host(:not(.float)) .toggle .count, :host(.up) .toggle .count { display: none; }
   .toggle { all: unset; box-sizing: border-box; border: 1px solid var(--divider-color); position: absolute; inset-inline-end: -15px; bottom: 44px; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--primary-text-color); --mdc-icon-size: 20px; border-radius: 50%; background: var(--bubble-rail-background, var(--ha-card-background, var(--card-background-color))); box-shadow: 0 1px 4px rgba(0, 0, 0, .32); }
   .toggle::before { content: ''; position: absolute; inset: -8px; border-radius: 50%; }
   .toggle:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
@@ -122,6 +132,8 @@ const list = el('nav', 'cards', panel);
 const foot = el('div', 'foot', panel);
 const button = el('button', 'toggle', shadow);
 button.type = 'button';
+const badge = el('span', 'count', button);
+badge.hidden = true;
 const lang = (ha.hass.locale?.language || 'en').split('-')[0];
 const [fold, unfold] = { de: ['Einklappen', 'Ausklappen'], fr: ['Réduire', 'Développer'], es: ['Contraer', 'Expandir'], it: ['Comprimi', 'Espandi'], nl: ['Inklappen', 'Uitklappen'] }[lang] || ['Collapse', 'Expand'];
 el('ha-icon', '', button).setAttribute('icon', 'mdi:chevron-left');
@@ -146,7 +158,52 @@ const center = (e, tries = 0) => {
   }
 };
 let built = null;
+
+// ---------- Messages: one per line, or one per <li> as in Sidebar Card ----------
+const tell = () => {
+  const box = el('ul', 'messages', foot), bell = el('button', 'bell', foot);
+  box.setAttribute('role', 'status');
+  bell.type = 'button';
+  el('ha-icon', '', bell).setAttribute('icon', 'mdi:bell-outline');
+  const count = el('span', 'count', bell);
+  bell.addEventListener('click', () => button.click());
+  const show = (lines) => {
+    box.replaceChildren();
+    for (const [icon, text] of lines) {
+      const li = el('li', '', box);
+      el('ha-icon', '', li).setAttribute('icon', icon);
+      // Only ever text, a template cannot bring its own markup into the page
+      el('span', '', li).textContent = text;
+    }
+    count.textContent = badge.textContent = lines.length;
+    bell.title = lines.map((l) => l[1]).join('\n');
+    box.hidden = bell.hidden = badge.hidden = !lines.length;
+  };
+  const read = (result) => {
+    const raw = String(result ?? ''), found = [];
+    const add = (text, icon) => {
+      const m = /^([a-z][a-z0-9]*:[a-z0-9-]+)(?:\s+|$)(.*)$/s.exec(text.replace(/\s+/g, ' ').trim());
+      const words = m ? m[2] : text.replace(/\s+/g, ' ').trim();
+      if (words) found.push([icon || m?.[1] || 'mdi:information-outline', words]);
+    };
+    if (/<li[\s>]/i.test(raw)) {
+      for (const li of new DOMParser().parseFromString(raw, 'text/html').querySelectorAll('li')) add(li.textContent, li.querySelector('ha-icon')?.getAttribute('icon'));
+    } else raw.split('\n').forEach((line) => add(line));
+    return found;
+  };
+  // A broken template says so instead of silently showing nothing
+  const fail = (text) => { console.warn('Bubble Rail: messages', text); show([['mdi:alert-outline', String(text)]]); };
+  show([]);
+  let stop = null, dead = false;
+  ha.hass.connection.subscribeMessage((r) => {
+    if (dead) return;
+    if (r.error) { if (r.level !== 'WARNING') fail(r.error); } else show(read(r.result));
+  }, { type: 'render_template', template: String(cfg.messages), report_errors: true })
+    .then((f) => { if (dead) f(); else stop = f; }, (e) => { if (!dead) fail(e?.message || e); });
+  stops.push(() => { dead = true; stop?.(); });
+};
 const build = () => {
+  if (cfg.messages) tell();
   built = cards.map((c) => {
     const e = document.createElement('hui-card');
     e.hass = ha.hass;

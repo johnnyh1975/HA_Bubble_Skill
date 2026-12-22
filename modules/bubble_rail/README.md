@@ -1,4 +1,4 @@
-# Bubble Rail (prototype, 0.9)
+# Bubble Rail (prototype, 0.10)
 
 One Bubble Card module for phone, tablet and desktop. Each device shows either
 the floating button bar (`horizontal-buttons-stack`) or a collapsible sidebar
@@ -37,6 +37,9 @@ bubble_rail:
   hide_header: [tablet, desktop]
   float_on: [camera]   # views (path) that only show a floating button
   hide_ha_sidebar: false
+  messages: |       # one per line, icon in front if wanted
+    {% if is_state('binary_sensor.washer', 'off') %}mdi:washing-machine Laundry is done{% endif %}
+    {% if is_state('binary_sensor.window', 'on') %}mdi:window-open Window is open{% endif %}
 cards:
   - type: clock
     clock_style: digital
@@ -59,6 +62,9 @@ cards:
 - On the views in `float_on` the page keeps its full width. Only a round button floats
   at the lower left, it raises the sidebar over the page. A tap beside it, Escape
   or opening another page lowers it again.
+- Messages sit above the weather. Collapsed they are a bell with their number, on the
+  floating button only the number shows. Without a message nothing is there. `<li>`
+  messages of Sidebar Card work too, their formatting is dropped.
 - Each browser remembers open or collapsed, separately per device class.
 - Only the pop-up format with `cards:` is read, not the old vertical stack.
 - A view without any Bubble Card does not start the module when opened directly.
