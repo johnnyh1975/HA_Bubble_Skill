@@ -1,6 +1,6 @@
 bubble_rail:
   name: "Bubble Rail"
-  version: "0.7"
+  version: "0.8"
   creator: "johnnyh1975"
   is_global: true
   description: |
@@ -63,6 +63,19 @@ bubble_rail:
               label: Sidebar, collapsed
             - value: none
               label: Neither
+      - name: hide_header
+        label: Hide the header on
+        selector:
+          select:
+            multiple: true
+            mode: list
+            options:
+            - value: phone
+              label: Phone
+            - value: tablet
+              label: Tablet
+            - value: desktop
+              label: Desktop
       - type: grid
         schema:
         - name: phone_max
@@ -129,6 +142,13 @@ bubble_rail:
           window.bubbleRailForm = true;
           const langs = ['de', 'fr', 'es', 'it', 'nl'];
           const words = {
+       "Hide the header on": [
+        "Kopfzeile ausblenden auf",
+        "Masquer l'en-tête sur",
+        "Ocultar la cabecera en",
+        "Nascondere l'intestazione su",
+        "Kopregel verbergen op"
+       ],
        "What each device shows": [
         "Was jedes Gerät zeigt",
         "Affichage par appareil",
@@ -361,6 +381,15 @@ bubble_rail:
         #bubble-rail:not([hidden]) ~ #view { margin-inline-start: var(--bubble-rail-space); width: calc(100% - var(--bubble-rail-space)); transition: margin .25s ease, width .25s ease; }
         @media (prefers-reduced-motion: reduce) { #bubble-rail, #bubble-rail ~ #view { transition: none !important; } }`));
 
+      // Header off per device. Edit mode always keeps it, that is the way back
+      const bare = el('style', '', root.shadowRoot);
+      bare.media = 'not all';
+      bare.textContent = `
+        div:not(.edit-mode) { --header-height: 0px; }
+        div:not(.edit-mode) > .header { display: none !important; }
+        div:not(.edit-mode) > #view { padding-top: var(--safe-area-inset-top, 0px) !important; margin-top: 0 !important; min-height: 100vh !important; }`;
+      stops.push(() => bare.remove());
+
       const host = document.createElement('div');
       host.id = 'bubble-rail';
       const shadow = host.attachShadow({ mode: 'open' });
@@ -464,6 +493,7 @@ bubble_rail:
         const mode = shown ? remembered(d) || want : want;
         root.style.setProperty('--bubble-rail-bar', want === 'bar' ? 'block' : 'none');
         hideHa(shown && cfg.hide_ha_sidebar === true && root.isConnected);
+        bare.media = [].concat(cfg.hide_header || []).includes(d) ? 'all' : 'not all';
         host.hidden = !shown;
         if (!shown) { root.style.removeProperty('--bubble-content-inline-start'); return; }
         const w = (mode === 'small' ? narrow : wide) + 'px';

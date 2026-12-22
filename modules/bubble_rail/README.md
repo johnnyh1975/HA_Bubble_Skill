@@ -1,4 +1,4 @@
-# Bubble Rail (prototype, 0.7)
+# Bubble Rail (prototype, 0.8)
 
 One Bubble Card module for phone, tablet and desktop. Each device shows either
 the floating button bar (`horizontal-buttons-stack`) or a collapsible sidebar
@@ -34,6 +34,7 @@ bubble_rail:
   desktop: open
   menu: first       # first, top, bottom, none
   width: 280
+  hide_header: [tablet, desktop]
   hide_ha_sidebar: false
 cards:
   - type: clock
@@ -47,6 +48,9 @@ cards:
 
 ## Good to know
 
+- `hide_header` removes the Home Assistant header on the listed devices. Edit mode
+  always shows it: add `?edit=1` to the address to get there. If you hide the
+  Home Assistant sidebar as well, keep a button to `/config` in the sidebar.
 - Weather cards stay at the lower edge of the sidebar, centered. The Home Assistant
   card shows as many forecast days as fit, unless `forecast_slots` is set.
 - Collapsed, Bubble buttons shrink to their icon. Cards from Home Assistant

@@ -79,6 +79,15 @@ stops.push(addStyle(root.shadowRoot, `
   #bubble-rail:not([hidden]) ~ #view { margin-inline-start: var(--bubble-rail-space); width: calc(100% - var(--bubble-rail-space)); transition: margin .25s ease, width .25s ease; }
   @media (prefers-reduced-motion: reduce) { #bubble-rail, #bubble-rail ~ #view { transition: none !important; } }`));
 
+// Header off per device. Edit mode always keeps it, that is the way back
+const bare = el('style', '', root.shadowRoot);
+bare.media = 'not all';
+bare.textContent = `
+  div:not(.edit-mode) { --header-height: 0px; }
+  div:not(.edit-mode) > .header { display: none !important; }
+  div:not(.edit-mode) > #view { padding-top: var(--safe-area-inset-top, 0px) !important; margin-top: 0 !important; min-height: 100vh !important; }`;
+stops.push(() => bare.remove());
+
 const host = document.createElement('div');
 host.id = 'bubble-rail';
 const shadow = host.attachShadow({ mode: 'open' });
@@ -182,6 +191,7 @@ const apply = () => {
   const mode = shown ? remembered(d) || want : want;
   root.style.setProperty('--bubble-rail-bar', want === 'bar' ? 'block' : 'none');
   hideHa(shown && cfg.hide_ha_sidebar === true && root.isConnected);
+  bare.media = [].concat(cfg.hide_header || []).includes(d) ? 'all' : 'not all';
   host.hidden = !shown;
   if (!shown) { root.style.removeProperty('--bubble-content-inline-start'); return; }
   const w = (mode === 'small' ? narrow : wide) + 'px';

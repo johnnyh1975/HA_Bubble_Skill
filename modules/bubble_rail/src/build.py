@@ -2,9 +2,10 @@
 import json, pathlib, textwrap
 import yaml
 HERE = pathlib.Path(__file__).parent
-VERSION = "0.7"
+VERSION = "0.8"
 # English: German, French, Spanish, Italian, Dutch
 T = {
+ "Hide the header on": ["Kopfzeile ausblenden auf", "Masquer l'en-tête sur", "Ocultar la cabecera en", "Nascondere l'intestazione su", "Kopregel verbergen op"],
  "What each device shows": ["Was jedes Gerät zeigt", "Affichage par appareil", "Qué muestra cada dispositivo", "Cosa mostra ogni dispositivo", "Wat elk apparaat toont"],
  "Phone": ["Handy", "Téléphone", "Móvil", "Telefono", "Telefoon"],
  "Tablet": ["Tablet", "Tablette", "Tableta", "Tablet", "Tablet"],
@@ -33,6 +34,7 @@ MODES = [("bar", "Floating button bar"), ("open", "Sidebar, open"), ("small", "S
 FORM = [
  {"type": "expandable", "title": "What each device shows", "icon": "mdi:devices", "expanded": True, "schema": [
   pick("phone", "Phone", "bar", *(m for m in MODES if m[0] != "open")), pick("tablet", "Tablet", "small", *MODES), pick("desktop", "Desktop", "open", *MODES),
+  {"name": "hide_header", "label": "Hide the header on", "selector": {"select": {"multiple": True, "mode": "list", "options": [{"value": v, "label": l} for v, l in (("phone", "Phone"), ("tablet", "Tablet"), ("desktop", "Desktop"))]}}},
   {"type": "grid", "schema": [px("phone_max", "Phone up to (empty = automatic)", 300, 4000), px("tablet_max", "Tablet up to (empty = automatic)", 300, 4000)]}]},
  {"type": "expandable", "title": "Sidebar", "icon": "mdi:dock-left", "expanded": True, "schema": [
   pick("menu", "Buttons of the floating bar as a menu", "first", ("first", "After the first card"), ("top", "Above all cards"), ("bottom", "Below all cards"), ("none", "Do not show")),
