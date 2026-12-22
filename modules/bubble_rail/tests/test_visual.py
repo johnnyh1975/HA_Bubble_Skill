@@ -14,7 +14,7 @@ from conftest import ENGINE, notes
 HERE = pathlib.Path(__file__).parent
 SHOTS, BASE = HERE / ".shots" / ENGINE, HERE / "baseline"
 # Tiles that may differ. A missing arrow changes 7, a missing number 8, a wrong highlight 200
-LIMIT, ALLOWED = (14, 4) if ENGINE == "chromium" else (28, 60)
+LIMIT, ALLOWED = (14, 4) if ENGINE == "chromium" else (28, 4)
 TEXT = "mdi:washing-machine Wäsche ist fertig, bitte bald ausräumen\nMüll rausstellen"
 FULL = {"hide_ha_sidebar": True, "float_on": ["licht"], "messages": TEXT}
 
