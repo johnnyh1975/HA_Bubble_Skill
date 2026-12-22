@@ -107,7 +107,15 @@ addStyle(shadow, `
   .toggle ha-icon { display: flex; transition: transform .25s ease; }
   .small + .toggle ha-icon { transform: rotate(180deg); }
   :host(:dir(rtl)) .toggle ha-icon { scale: -1 1; }
-  @media (prefers-reduced-motion: reduce) { .toggle ha-icon { transition: none !important; } }`);
+  /* Views that need the whole page: only the button floats, the rail rises over the page */
+  :host(.float) { pointer-events: none; }
+  :host(.float) .panel, :host(.float) .toggle { pointer-events: auto; }
+  :host(.float) .panel { transition: transform .3s ease, visibility .3s; box-shadow: 0 4px 24px rgba(0, 0, 0, .35); }
+  :host(.float:not(.up)) .panel { visibility: hidden; transform: translateY(calc(100% + 32px)); }
+  :host(.float:not(.up)) .toggle { inset-inline: 16px auto; bottom: calc(16px + var(--safe-area-inset-bottom, 0px)); width: 48px; height: 48px; --mdc-icon-size: 28px; }
+  :host(.float) .toggle ha-icon { transform: rotate(-90deg); }
+  :host(.float:not(.up)) .toggle ha-icon { transform: rotate(90deg); }
+  @media (prefers-reduced-motion: reduce) { .toggle ha-icon, .panel { transition: none !important; } }`);
 if (cfg.background) host.style.setProperty('--bubble-rail-background', /^[a-z][a-z-]*$/.test(cfg.background) ? `var(--${cfg.background}-color, ${cfg.background})` : cfg.background);
 const panel = el('div', 'panel', shadow);
 const list = el('nav', 'cards', panel);
@@ -184,7 +192,7 @@ const hideHa = (want) => {
 };
 
 // ---------- Apply ----------
-let shown = false;
+let shown = false, float = false, up = false;
 const apply = () => {
   const d = device(), want = wanted(d);
   shown = want === 'open' || want === 'small';
@@ -194,35 +202,43 @@ const apply = () => {
   bare.media = [].concat(cfg.hide_header || []).includes(d) ? 'all' : 'not all';
   host.hidden = !shown;
   if (!shown) { root.style.removeProperty('--bubble-content-inline-start'); return; }
-  const w = (mode === 'small' ? narrow : wide) + 'px';
+  const at = location.pathname.split('/')[2], views = me.dash.views || [];
+  const index = Math.max(views.findIndex((v) => v.path === at), Number(at) || 0), view = views[index];
+  float = [].concat(cfg.float_on || []).map(String).some((p) => p === view?.path || p === String(index) || p === location.pathname);
+  if (!float) up = false;
+  host.classList.toggle('float', float);
+  host.classList.toggle('up', up);
+  const small = mode === 'small' && !float, folded = small || (float && !up);
+  const w = (small ? narrow : wide) + 'px';
   // On a phone the open rail lies over the page instead of squeezing it
   // Sections keep their distance, in other views the arrow needs its own room
-  const at = location.pathname.split('/')[2], views = me.dash.views || [];
-  const view = views.find((v) => v.path === at) || views[Number(at) || 0];
   const room = d !== 'phone' && view?.type === 'sections' ? 0 : 16;
-  const space = (mode === 'small' || d === 'phone' ? narrow : wide) + room + 'px';
+  const space = (float ? 0 : (small || d === 'phone' ? narrow : wide) + room) + 'px';
   root.style.setProperty('--bubble-rail-width', w);
   root.style.setProperty('--bubble-rail-space', space);
   // Pop-ups center themselves on what is left of the page
   root.style.setProperty('--bubble-content-inline-start', `calc(var(--ha-sidebar-width, 0px) + ${space})`);
-  panel.classList.toggle('small', mode === 'small');
-  button.setAttribute('aria-expanded', String(mode !== 'small'));
-  button.title = mode === 'small' ? unfold : fold;
+  panel.classList.toggle('small', small);
+  button.setAttribute('aria-expanded', String(!folded));
+  button.title = folded ? unfold : fold;
   button.setAttribute('aria-label', button.title);
   const area = root.shadowRoot.querySelector('#view');
   if (area) host.style.setProperty('--bubble-rail-top', getComputedStyle(area).paddingTop);
   if (!built) build();
   paint();
 };
+const sink = () => { if (up) { up = false; apply(); } };
 listen(button, 'click', () => {
+  if (float) { up = !up; apply(); return; }
   const d = device(), next = panel.classList.contains('small') ? 'open' : 'small';
   try { localStorage.setItem(slot(d), next); } catch (e) { cfg[d] = next; }
   apply();
 });
 listen(window, 'resize', apply);
 listen(touch, 'change', apply);
-listen(window, 'location-changed', () => setTimeout(apply, 50));
-listen(window, 'popstate', () => setTimeout(apply, 50));
+listen(window, 'pointerdown', (e) => { if (!e.composedPath().includes(host)) sink(); });
+listen(window, 'keydown', (e) => { if (e.key === 'Escape') sink(); });
+for (const name of ['location-changed', 'popstate']) listen(window, name, () => { sink(); setTimeout(apply, 50); });
 listen(window, 'hashchange', paint);
 const watch = new MutationObserver(apply);
 watch.observe(box, { attributes: true, attributeFilter: ['class'] });

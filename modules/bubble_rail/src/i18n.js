@@ -17,6 +17,8 @@ if (!window.bubbleRailForm) {
         const at = flag('bubble-card-module-translation') ? -1 : langs.indexOf(lang.split('-')[0]);
         const walk = (o) => {
           if (!o || typeof o !== 'object') return;
+          // Offer the views of this dashboard, nobody should have to type a path
+          if (o.name === 'float_on') o.selector.select.options = (window.bubbleRail?.dash?.views || []).map((v, i) => ({ value: v.path || String(i), label: v.title || v.path || String(i + 1) }));
           if (at >= 0) for (const k of ['label', 'title', 'description', 'warn_text']) if (typeof o[k] === 'string') o[k] = words[o[k]]?.[at] || o[k];
           for (const v of Object.values(o)) walk(v);
         };

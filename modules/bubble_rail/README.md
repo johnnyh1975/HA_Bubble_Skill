@@ -1,4 +1,4 @@
-# Bubble Rail (prototype, 0.8)
+# Bubble Rail (prototype, 0.9)
 
 One Bubble Card module for phone, tablet and desktop. Each device shows either
 the floating button bar (`horizontal-buttons-stack`) or a collapsible sidebar
@@ -35,6 +35,7 @@ bubble_rail:
   menu: first       # first, top, bottom, none
   width: 280
   hide_header: [tablet, desktop]
+  float_on: [camera]   # views (path) that only show a floating button
   hide_ha_sidebar: false
 cards:
   - type: clock
@@ -55,6 +56,9 @@ cards:
   card shows as many forecast days as fit, unless `forecast_slots` is set.
 - Collapsed, Bubble buttons shrink to their icon. Cards from Home Assistant
   (clock, weather) have no such form and are hidden until the sidebar opens.
+- On the views in `float_on` the page keeps its full width. Only a round button floats
+  at the lower left, it raises the sidebar over the page. A tap beside it, Escape
+  or opening another page lowers it again.
 - Each browser remembers open or collapsed, separately per device class.
 - Only the pop-up format with `cards:` is read, not the old vertical stack.
 - A view without any Bubble Card does not start the module when opened directly.

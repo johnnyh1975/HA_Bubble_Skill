@@ -2,9 +2,10 @@
 import json, pathlib, textwrap
 import yaml
 HERE = pathlib.Path(__file__).parent
-VERSION = "0.8"
+VERSION = "0.9"
 # English: German, French, Spanish, Italian, Dutch
 T = {
+ "Only a floating button on these views": ["Nur schwebender Knopf auf diesen Ansichten", "Seulement un bouton flottant sur ces vues", "Solo un botón flotante en estas vistas", "Solo un pulsante fluttuante in queste viste", "Alleen een zwevende knop op deze weergaven"],
  "Hide the header on": ["Kopfzeile ausblenden auf", "Masquer l'en-tête sur", "Ocultar la cabecera en", "Nascondere l'intestazione su", "Kopregel verbergen op"],
  "What each device shows": ["Was jedes Gerät zeigt", "Affichage par appareil", "Qué muestra cada dispositivo", "Cosa mostra ogni dispositivo", "Wat elk apparaat toont"],
  "Phone": ["Handy", "Téléphone", "Móvil", "Telefono", "Telefoon"],
@@ -38,6 +39,7 @@ FORM = [
   {"type": "grid", "schema": [px("phone_max", "Phone up to (empty = automatic)", 300, 4000), px("tablet_max", "Tablet up to (empty = automatic)", 300, 4000)]}]},
  {"type": "expandable", "title": "Sidebar", "icon": "mdi:dock-left", "expanded": True, "schema": [
   pick("menu", "Buttons of the floating bar as a menu", "first", ("first", "After the first card"), ("top", "Above all cards"), ("bottom", "Below all cards"), ("none", "Do not show")),
+  {"name": "float_on", "label": "Only a floating button on these views", "selector": {"select": {"multiple": True, "custom_value": True, "mode": "dropdown", "options": []}}},
   px("width", "Width when open (empty = 280)", 160, 600),
   {"name": "background", "label": "Background (empty = as cards)", "selector": {"ui_color": {}}},
   {"name": "hide_ha_sidebar", "label": "Hide the Home Assistant sidebar meanwhile", "selector": {"boolean": {}}}]},
