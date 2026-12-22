@@ -1,6 +1,6 @@
 bubble_rail:
   name: "Bubble Rail"
-  version: "0.4"
+  version: "0.5"
   creator: "johnnyh1975"
   is_global: true
   description: |
@@ -371,24 +371,26 @@ bubble_rail:
         .cards::-webkit-scrollbar { display: none; }
         .cards > * { flex: none; min-width: 0; }
         .wide { --ha-card-background: transparent; --ha-card-border-width: 0; --ha-card-box-shadow: none; }
-        .weather { margin-top: auto !important; text-align: center; }
         .small .wide { display: none !important; }
-        .foot { padding: 0 8px 8px; display: flex; justify-content: flex-end; }
-        .foot button { all: unset; box-sizing: border-box; width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--secondary-text-color); border-radius: 50%; transition: background .2s ease; }
-        .foot button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
-        @media (hover: hover) { .foot button:hover { background: var(--secondary-background-color); } }
-        .foot ha-icon { transition: transform .25s ease; }
-        .small + .foot ha-icon { transform: rotate(180deg); }
-        :host(:dir(rtl)) .foot ha-icon { scale: -1 1; }
-        @media (prefers-reduced-motion: reduce) { .foot * { transition: none !important; } }`);
+        .foot:not(:empty) { flex: none; padding: 0 8px 12px; text-align: center; }
+        .small .foot { flex: none; padding: 0 0 52px; }
+        .toggle { all: unset; box-sizing: border-box; border: 1px solid var(--divider-color); position: absolute; inset-inline-end: -15px; bottom: 44px; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--primary-text-color); --mdc-icon-size: 20px; border-radius: 50%; background: var(--bubble-rail-background, var(--ha-card-background, var(--card-background-color))); box-shadow: 0 1px 4px rgba(0, 0, 0, .32); }
+        .toggle::before { content: ''; position: absolute; inset: -8px; border-radius: 50%; }
+        .toggle:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+        .toggle ha-icon { display: flex; transition: transform .25s ease; }
+        .small + .toggle { inset-inline-end: 16px; bottom: 16px; width: 40px; height: 40px; border: none; background: none; box-shadow: none; --mdc-icon-size: 24px; }
+        .small + .toggle ha-icon { transform: rotate(180deg); }
+        :host(:dir(rtl)) .toggle ha-icon { scale: -1 1; }
+        @media (prefers-reduced-motion: reduce) { .toggle ha-icon { transition: none !important; } }`);
       if (cfg.background) host.style.setProperty('--bubble-rail-background', /^[a-z][a-z-]*$/.test(cfg.background) ? `var(--${cfg.background}-color, ${cfg.background})` : cfg.background);
       const panel = el('div', 'panel', shadow);
       const list = el('nav', 'cards', panel);
-      const button = el('button', '', el('div', 'foot', panel));
+      const foot = el('div', 'foot', panel);
+      const button = el('button', 'toggle', shadow);
       button.type = 'button';
       const lang = (ha.hass.locale?.language || 'en').split('-')[0];
       const [fold, unfold] = { de: ['Einklappen', 'Ausklappen'], fr: ['Réduire', 'Développer'], es: ['Contraer', 'Expandir'], it: ['Comprimi', 'Espandi'], nl: ['Inklappen', 'Uitklappen'] }[lang] || ['Collapse', 'Expand'];
-      el('ha-icon', '', button).setAttribute('icon', 'mdi:chevron-double-left');
+      el('ha-icon', '', button).setAttribute('icon', 'mdi:chevron-left');
 
       // ---------- Cards, plus the buttons of the floating bar as a menu ----------
       const menu = [];
@@ -399,14 +401,13 @@ bubble_rail:
       const cards = [...(pop.cards || [])];
       const at = { top: 0, first: 1, bottom: cards.length }[cfg.menu || 'first'];
       if (at !== undefined) cards.splice(at, 0, ...menu);
-      // The weather always closes the rail, centered above the toggle
+      // The weather stays at the lower edge, centered, however long the rail gets
       const isWeather = (c) => /weather/.test(c?.type || '');
-      cards.sort((a, b) => isWeather(a) - isWeather(b));
       const center = (e, tries = 0) => {
         const inner = e.firstElementChild?.shadowRoot;
         if (!inner) { if (tries < 50 && host.isConnected) setTimeout(center, 100, e, tries + 1); return; }
         if (!inner.querySelector('.bubble-rail-center')) {
-          addStyle(inner, '.content { justify-content: center !important; } .info { flex: 0 1 auto !important; }');
+          addStyle(inner, '.content { justify-content: center !important; } .info { flex: 0 1 auto !important; } .forecast { justify-content: safe center !important; }');
           inner.lastElementChild.className = 'bubble-rail-center';
         }
       };
@@ -415,12 +416,12 @@ bubble_rail:
         built = cards.map((c) => {
           const e = document.createElement('hui-card');
           e.hass = ha.hass;
-          e.config = c;
+          // As many forecast days as fit side by side
+          e.config = c.type === 'weather-forecast' && !c.forecast_slots ? { ...c, forecast_slots: Math.max(1, Math.floor((wide - 56) / 64)) } : c;
           e.load();
           // Only Bubble Cards know how to shrink to an icon
           if (!JSON.stringify(c).includes('custom:bubble-card')) e.classList.add('wide');
-          list.appendChild(e);
-          if (isWeather(c) && !list.querySelector('.weather')) e.classList.add('weather');
+          (isWeather(c) ? foot : list).appendChild(e);
           if (c.type === 'weather-forecast') { center(e); e.addEventListener('card-updated', () => center(e)); }
           return e;
         });
@@ -473,7 +474,7 @@ bubble_rail:
         root.style.setProperty('--bubble-rail-space', space);
         // Pop-ups center themselves on what is left of the page
         root.style.setProperty('--bubble-content-inline-start', `calc(var(--ha-sidebar-width, 0px) + ${space})`);
-        list.classList.toggle('small', mode === 'small');
+        panel.classList.toggle('small', mode === 'small');
         button.setAttribute('aria-expanded', String(mode !== 'small'));
         button.title = mode === 'small' ? unfold : fold;
         button.setAttribute('aria-label', button.title);
@@ -483,7 +484,7 @@ bubble_rail:
         paint();
       };
       listen(button, 'click', () => {
-        const d = device(), next = list.classList.contains('small') ? 'open' : 'small';
+        const d = device(), next = panel.classList.contains('small') ? 'open' : 'small';
         try { localStorage.setItem(slot(d), next); } catch (e) { cfg[d] = next; }
         apply();
       });
