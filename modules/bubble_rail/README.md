@@ -1,0 +1,57 @@
+# Bubble Rail (prototype, 0.1)
+
+One Bubble Card module for phone, tablet and desktop. Each device shows either
+the floating button bar (`horizontal-buttons-stack`) or a collapsible sidebar
+on the left.
+
+| Device | Default | Up to |
+|---|---|---|
+| Phone | floating button bar | 767 px |
+| Tablet | sidebar, collapsed | 1279 px |
+| Desktop | sidebar, open | – |
+
+## Setup
+
+1. Import `bubble_rail.yaml` in the card editor: Modules → Import from YAML
+   (needs Bubble Card Tools). Keep it active on all cards.
+2. Keep the floating button bar in every view, as before.
+3. Add one pop-up with the hash `#sidebar` and put the cards for the sidebar
+   into it. The module settings are in the form of this pop-up.
+
+The buttons of the floating bar appear in the sidebar by themselves, so the
+navigation is maintained once.
+
+```yaml
+type: custom:bubble-card
+card_type: pop-up
+hash: "#sidebar"
+name: Sidebar
+bubble_rail:
+  phone: bar        # bar, small, none
+  tablet: small     # bar, open, small, none
+  desktop: open
+  menu: first       # first, top, bottom, none
+  width: 280
+  hide_ha_sidebar: false
+cards:
+  - type: clock
+    clock_style: digital
+    clock_size: large
+  - type: custom:bubble-card
+    card_type: button
+    button_type: switch
+    entity: light.ceiling
+```
+
+## Good to know
+
+- Collapsed, Bubble buttons shrink to their icon. Cards from Home Assistant
+  (clock, weather) have no such form and are hidden until the sidebar opens.
+- Each browser remembers open or collapsed, separately per device class.
+- Only the pop-up format with `cards:` is read, not the old vertical stack.
+- A view without any Bubble Card does not start the module when opened directly.
+
+## Build
+
+Sources are in `src/`. `python3 src/build.py` writes `bubble_rail.yaml`.
+Tested with Home Assistant 2026.12.3 and Bubble Card 3.4.3 in Chrome only.

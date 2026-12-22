@@ -1,0 +1,210 @@
+// Runs on every Bubble Card, so the first lines decide quickly
+//I18N
+const type = this.config.card_type;
+let root = card.blRailRoot;
+if (!root) {
+  let inside = false;
+  for (root = card; root && root.tagName !== 'HUI-ROOT'; root = root.parentNode || root.host) if (root.id === 'bubble-rail') inside = true;
+  if (!root?.shadowRoot) return '';
+  card.blRailRoot = root;
+  card.blRailInside = inside;
+}
+
+// A card inside the rail: follow the open page, and shrink to the icon with it
+if (card.blRailInside) {
+  const tap = this.config.button_action?.tap_action || this.config.tap_action;
+  const me = card.getRootNode().host;
+  me.blRailPath = tap?.action === 'navigate' ? tap.navigation_path : null;
+  window.bubbleRail?.join?.(me, this.config.name);
+  return `@container (max-width: 120px) {
+    .bubble-name-container, .bubble-sub-button-container, .bubble-buttons-container { display: none !important; }
+    ${type === 'button' ? (this.config.button_type === 'slider' ? '.bubble-range-slider { pointer-events: none !important; }' : '.bubble-icon-container { pointer-events: none !important; }') : ''}
+    ${type === 'separator' ? '.bubble-icon, .bubble-name { display: none !important; } .bubble-line { margin: 0 8px !important; }' : ''}
+  }`;
+}
+
+// The floating bar stays the card it is, it only shows on the devices set for it
+const css = type === 'horizontal-buttons-stack' ? '.horizontal-buttons-stack-card:not(.editor) { display: var(--bubble-rail-bar, block) !important; }' : '';
+
+// ---------- Settings: the pop-up #sidebar, its cards fill the rail ----------
+const dash = root.lovelace?.config || {};
+const old = window.bubbleRail;
+if (old && old.root === root && old.dash === dash) return css;
+let pop = null, bar = null;
+const search = (o) => {
+  if (!o || typeof o !== 'object') return;
+  if (o.type === 'custom:bubble-card') {
+    if (!pop && o.card_type === 'pop-up' && o.hash === '#sidebar') pop = o;
+    if (!bar && o.card_type === 'horizontal-buttons-stack') bar = o;
+  }
+  for (const v of Object.values(o)) search(v);
+};
+search(dash.views);
+if (pop && [].concat(pop.modules || []).includes('!bubble_rail')) pop = null;
+const cfg = pop?.bubble_rail || {};
+const key = pop ? JSON.stringify([pop.cards, cfg, bar]) : '';
+if (old && old.root === root && old.key === key) { old.dash = dash; return css; }
+old?.destroy();
+if (!pop) { window.bubbleRail = { root, dash, key, update() {}, destroy() {} }; return css; }
+
+const box = root.shadowRoot.querySelector('#view')?.parentNode;
+if (!box) return css;
+const ha = document.querySelector('home-assistant');
+const stops = [];
+const listen = (target, name, fn) => { target.addEventListener(name, fn); stops.push(() => target.removeEventListener(name, fn)); };
+const el = (tag, cls, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; parent?.appendChild(e); return e; };
+const addStyle = (where, text) => { const s = el('style', '', where); s.textContent = text; return () => s.remove(); };
+const num = (v, f) => (Number(v) > 0 ? Number(v) : f);
+
+// ---------- What each device shows ----------
+const upTo = { phone: num(cfg.phone_max, 767), tablet: num(cfg.tablet_max, 1279) };
+const device = () => (innerWidth <= upTo.phone ? 'phone' : innerWidth <= upTo.tablet ? 'tablet' : 'desktop');
+const wanted = (d) => cfg[d] || { phone: 'bar', tablet: 'small', desktop: 'open' }[d];
+const slot = (d) => 'bubble-rail-' + d;
+const remembered = (d) => { try { return localStorage.getItem(slot(d)); } catch (e) { return null; } };
+const wide = num(cfg.width, 280), narrow = 72;
+
+stops.push(addStyle(root.shadowRoot, `
+  #bubble-rail { position: fixed; z-index: 5; bottom: 0; top: var(--bubble-rail-top, 56px); inset-inline-start: var(--ha-sidebar-width, 0px); width: var(--bubble-rail-width); transition: width .25s ease; }
+  #bubble-rail[hidden] { display: none; }
+  #bubble-rail:not([hidden]) ~ #view { margin-inline-start: var(--bubble-rail-space); width: calc(100% - var(--bubble-rail-space)); transition: margin .25s ease, width .25s ease; }
+  @media (prefers-reduced-motion: reduce) { #bubble-rail, #bubble-rail ~ #view { transition: none !important; } }`));
+
+const host = document.createElement('div');
+host.id = 'bubble-rail';
+const shadow = host.attachShadow({ mode: 'open' });
+addStyle(shadow, `
+  :host { display: flex; flex-direction: column; box-sizing: border-box; container-type: inline-size; background: var(--bubble-rail-background, var(--lovelace-background, var(--primary-background-color))); }
+  .cards { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 8px; padding: 12px 8px; box-sizing: border-box; }
+  .cards::-webkit-scrollbar { display: none; }
+  .cards > * { flex: none; min-width: 0; }
+  .small .wide { display: none !important; }
+  .foot { padding: 8px; display: flex; }
+  .foot button { all: unset; box-sizing: border-box; width: 56px; height: 42px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--primary-text-color); border-radius: var(--bubble-button-border-radius, var(--bubble-border-radius, 28px)); background: var(--bubble-button-main-background-color, var(--bubble-main-background-color, var(--background-color-2, var(--secondary-background-color)))); }
+  .foot button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+  .foot ha-icon { transition: transform .25s ease; }
+  .small + .foot ha-icon { transform: rotate(180deg); }
+  :host(:dir(rtl)) .foot ha-icon { scale: -1 1; }`);
+if (cfg.background) host.style.setProperty('--bubble-rail-background', /^[a-z][a-z-]*$/.test(cfg.background) ? `var(--${cfg.background}-color, ${cfg.background})` : cfg.background);
+const list = el('nav', 'cards', shadow);
+const button = el('button', '', el('div', 'foot', shadow));
+button.type = 'button';
+button.title = ha.hass.localize?.('ui.sidebar.sidebar_toggle') || 'Toggle sidebar';
+button.setAttribute('aria-label', button.title);
+el('ha-icon', '', button).setAttribute('icon', 'mdi:chevron-left');
+
+// ---------- Cards, plus the buttons of the floating bar as a menu ----------
+const menu = [];
+for (let i = 1; bar && bar[i + '_link'] !== undefined; i++) {
+  menu.push({ type: 'custom:bubble-card', card_type: 'button', button_type: 'name', name: bar[i + '_name'] || ' ', icon: bar[i + '_icon'] || 'mdi:circle-small', card_layout: 'large',
+    tap_action: { action: 'none' }, button_action: { tap_action: { action: 'navigate', navigation_path: bar[i + '_link'] } } });
+}
+const cards = [...(pop.cards || [])];
+const at = { top: 0, first: 1, bottom: cards.length }[cfg.menu || 'first'];
+if (at !== undefined) cards.splice(at, 0, ...menu);
+let built = null;
+const build = () => {
+  built = cards.map((c) => {
+    const e = document.createElement('hui-card');
+    e.hass = ha.hass;
+    e.config = c;
+    e.load();
+    // Only Bubble Cards know how to shrink to an icon
+    if (!JSON.stringify(c).includes('custom:bubble-card')) e.classList.add('wide');
+    list.appendChild(e);
+    return e;
+  });
+};
+
+// ---------- Open page ----------
+const members = new Set();
+const paint = () => {
+  for (const c of members) {
+    if (!c.isConnected) { members.delete(c); continue; }
+    const p = c.blRailPath;
+    const on = !!p && (p.startsWith('#') ? p === location.hash : p === location.pathname + location.hash || (p === location.pathname && !location.hash));
+    if (on === c.blRailOn) continue;
+    c.blRailOn = on;
+    if (on) c.style.setProperty('--bubble-button-main-background-color', 'color-mix(in srgb, var(--bubble-accent-color, var(--primary-color)) 30%, var(--card-background-color, transparent))');
+    else c.style.removeProperty('--bubble-button-main-background-color');
+    if (on) c.setAttribute('aria-current', 'page'); else c.removeAttribute('aria-current');
+  }
+};
+
+// HA's own sidebar: gone while this rail shows, back everywhere else
+let showHa = null;
+const hideHa = (want) => {
+  if (want === !!showHa) return;
+  if (!want) { showHa(); showHa = null; return; }
+  const main = ha.shadowRoot?.querySelector('home-assistant-main');
+  const drawer = main?.shadowRoot?.querySelector('ha-drawer');
+  if (!drawer?.shadowRoot) return;
+  const undo = [
+    addStyle(main.shadowRoot, ':host(:not([modal])) { --ha-sidebar-width: 0px !important; }'),
+    addStyle(drawer.shadowRoot, ':host(:not([type="modal"])) .sidebar-shell { display: none !important; } :host(:not([type="modal"])) .app-content { padding-inline-start: 0 !important; }'),
+  ];
+  showHa = () => undo.forEach((f) => f());
+};
+
+// ---------- Apply ----------
+let shown = false;
+const apply = () => {
+  const d = device(), want = wanted(d);
+  shown = want === 'open' || want === 'small';
+  const mode = shown ? remembered(d) || want : want;
+  root.style.setProperty('--bubble-rail-bar', want === 'bar' ? 'block' : 'none');
+  hideHa(shown && cfg.hide_ha_sidebar === true && root.isConnected);
+  host.hidden = !shown;
+  if (!shown) { root.style.removeProperty('--bubble-content-inline-start'); return; }
+  const w = (mode === 'small' ? narrow : wide) + 'px';
+  // On a phone the open rail lies over the page instead of squeezing it
+  const space = (mode === 'small' || d === 'phone' ? narrow : wide) + 'px';
+  root.style.setProperty('--bubble-rail-width', w);
+  root.style.setProperty('--bubble-rail-space', space);
+  // Pop-ups center themselves on what is left of the page
+  root.style.setProperty('--bubble-content-inline-start', `calc(var(--ha-sidebar-width, 0px) + ${space})`);
+  list.classList.toggle('small', mode === 'small');
+  button.setAttribute('aria-expanded', String(mode !== 'small'));
+  const view = root.shadowRoot.querySelector('#view');
+  if (view) host.style.setProperty('--bubble-rail-top', getComputedStyle(view).paddingTop);
+  if (!built) build();
+  paint();
+};
+listen(button, 'click', () => {
+  const d = device(), next = list.classList.contains('small') ? 'open' : 'small';
+  try { localStorage.setItem(slot(d), next); } catch (e) { cfg[d] = next; }
+  apply();
+});
+listen(window, 'resize', apply);
+listen(window, 'location-changed', () => setTimeout(apply, 50));
+listen(window, 'popstate', () => setTimeout(apply, 50));
+listen(window, 'hashchange', paint);
+const watch = new MutationObserver(apply);
+watch.observe(box, { attributes: true, attributeFilter: ['class'] });
+stops.push(() => watch.disconnect());
+
+window.bubbleRail = {
+  root, dash, key,
+  join(c, name) {
+    if (name && !c.title) c.title = name;
+    if (!members.has(c)) { members.add(c); paint(); }
+  },
+  update(h) {
+    if (!root.isConnected) hideHa(false);
+    else if (shown && built) for (const e of built) e.hass = h;
+  },
+  destroy() {
+    stops.forEach((f) => f());
+    hideHa(false);
+    host.remove();
+    for (const v of ['bar', 'width', 'space']) root.style.removeProperty('--bubble-rail-' + v);
+    root.style.removeProperty('--bubble-content-inline-start');
+  },
+};
+if (!window.bubbleRailFeed) {
+  window.bubbleRailFeed = { set hass(h) { if (h) window.bubbleRail?.update?.(h); } };
+  ha.provideHass(window.bubbleRailFeed);
+}
+box.insertBefore(host, root.shadowRoot.querySelector('#view'));
+apply();
+return css;
