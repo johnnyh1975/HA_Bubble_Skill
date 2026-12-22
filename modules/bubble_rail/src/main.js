@@ -117,6 +117,16 @@ addStyle(shadow, `
   .toggle ha-icon { display: flex; transition: transform .25s ease; }
   .small + .toggle ha-icon { transform: rotate(180deg); }
   :host(:dir(rtl)) .toggle ha-icon { scale: -1 1; }
+  /* Floating bar instead of the rail: only the messages, as a bell above the bar */
+  .tray { display: none; }
+  :host(.bar) { pointer-events: none; }
+  :host(.bar) .panel, :host(.bar) .toggle { display: none; }
+  :host(.bar) .tray { position: absolute; bottom: 79px; inset-inline: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+  .tray > * { pointer-events: auto; box-shadow: 0 2px 12px rgba(0, 0, 0, .3); background: linear-gradient(color-mix(in srgb, var(--warning-color, #ffa600) 16%, transparent) 0 0), var(--ha-card-background, var(--card-background-color)); }
+  .tray .bell { width: 48px; height: 48px; margin: 0; }
+  .tray .count { top: -4px; inset-inline-end: -4px; }
+  .tray .messages { width: 100%; max-width: 420px; max-height: 50vh; margin: 0; box-sizing: border-box; }
+  .tray:not(.show) .messages { display: none; }
   /* Views that need the whole page: only the button floats, the rail rises over the page */
   :host(.float) { pointer-events: none; }
   :host(.float) .panel, :host(.float) .toggle { pointer-events: auto; }
@@ -132,6 +142,7 @@ const list = el('nav', 'cards', panel);
 const foot = el('div', 'foot', panel);
 const button = el('button', 'toggle', shadow);
 button.type = 'button';
+const tray = el('div', 'tray', shadow);
 const badge = el('span', 'count', button);
 badge.hidden = true;
 const lang = (ha.hass.locale?.language || 'en').split('-')[0];
@@ -157,7 +168,7 @@ const center = (e, tries = 0) => {
     inner.lastElementChild.className = 'bubble-rail-center';
   }
 };
-let built = null;
+let built = null, seat = null;
 
 // ---------- Messages: one per line, or one per <li> as in Sidebar Card ----------
 const tell = () => {
@@ -166,7 +177,10 @@ const tell = () => {
   bell.type = 'button';
   el('ha-icon', '', bell).setAttribute('icon', 'mdi:bell-outline');
   const count = el('span', 'count', bell);
-  bell.addEventListener('click', () => button.click());
+  bell.addEventListener('click', () => {
+    if (host.classList.contains('bar')) bell.setAttribute('aria-expanded', String(tray.classList.toggle('show')));
+    else button.click();
+  });
   const show = (lines) => {
     box.replaceChildren();
     for (const [icon, text] of lines) {
@@ -178,6 +192,7 @@ const tell = () => {
     count.textContent = badge.textContent = lines.length;
     bell.title = lines.map((l) => l[1]).join('\n');
     box.hidden = bell.hidden = badge.hidden = !lines.length;
+    if (!lines.length) tray.classList.remove('show');
   };
   const read = (result) => {
     const raw = String(result ?? ''), found = [];
@@ -201,9 +216,9 @@ const tell = () => {
   }, { type: 'render_template', template: String(cfg.messages), report_errors: true })
     .then((f) => { if (dead) f(); else stop = f; }, (e) => { if (!dead) fail(e?.message || e); });
   stops.push(() => { dead = true; stop?.(); });
+  return (place) => { if (box.parentNode !== place || place.firstChild !== box) place.prepend(box, bell); };
 };
 const build = () => {
-  if (cfg.messages) tell();
   built = cards.map((c) => {
     const e = document.createElement('hui-card');
     e.hass = ha.hass;
@@ -257,8 +272,18 @@ const apply = () => {
   root.style.setProperty('--bubble-rail-bar', want === 'bar' ? 'block' : 'none');
   hideHa(shown && cfg.hide_ha_sidebar === true && root.isConnected);
   bare.media = [].concat(cfg.hide_header || []).includes(d) ? 'all' : 'not all';
-  host.hidden = !shown;
-  if (!shown) { root.style.removeProperty('--bubble-content-inline-start'); return; }
+  const bar = want === 'bar' && !!cfg.messages && !box.classList.contains('edit-mode');
+  host.classList.toggle('bar', bar);
+  host.hidden = !shown && !bar;
+  if (cfg.messages && (shown || bar)) { seat ??= tell(); seat(bar ? tray : foot); }
+  if (!shown) {
+    up = float = false;
+    host.classList.remove('float', 'up');
+    root.style.removeProperty('--bubble-content-inline-start');
+    root.style.setProperty('--bubble-rail-width', 'calc(100% - var(--ha-sidebar-width, 0px))');
+    root.style.setProperty('--bubble-rail-space', '0px');
+    return;
+  }
   const at = location.pathname.split('/')[2], views = me.dash.views || [];
   const index = Math.max(views.findIndex((v) => v.path === at), Number(at) || 0), view = views[index];
   float = [].concat(cfg.float_on || []).map(String).some((p) => p === view?.path || p === String(index) || p === location.pathname);
@@ -284,7 +309,7 @@ const apply = () => {
   if (!built) build();
   paint();
 };
-const sink = () => { if (up) { up = false; apply(); } };
+const sink = () => { tray.classList.remove('show'); if (up) { up = false; apply(); } };
 listen(button, 'click', () => {
   if (float) { up = !up; apply(); return; }
   const d = device(), next = panel.classList.contains('small') ? 'open' : 'small';

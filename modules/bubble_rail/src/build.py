@@ -2,7 +2,7 @@
 import json, pathlib, textwrap
 import yaml
 HERE = pathlib.Path(__file__).parent
-VERSION = "0.10"
+VERSION = "0.11"
 # English: German, French, Spanish, Italian, Dutch
 T = {
  "Messages": ["Meldungen", "Messages", "Mensajes", "Messaggi", "Meldingen"],

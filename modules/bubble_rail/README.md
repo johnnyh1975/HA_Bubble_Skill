@@ -1,4 +1,4 @@
-# Bubble Rail (prototype, 0.10)
+# Bubble Rail (prototype, 0.11)
 
 One Bubble Card module for phone, tablet and desktop. Each device shows either
 the floating button bar (`horizontal-buttons-stack`) or a collapsible sidebar
@@ -63,7 +63,7 @@ cards:
   at the lower left, it raises the sidebar over the page. A tap beside it, Escape
   or opening another page lowers it again.
 - Messages sit above the weather. Collapsed they are a bell with their number, on the
-  floating button only the number shows. Without a message nothing is there. `<li>`
+  floating button only the number shows. With the floating bar a bell appears above it. Without a message nothing is there. `<li>`
   messages of Sidebar Card work too, their formatting is dropped.
 - Each browser remembers open or collapsed, separately per device class.
 - Only the pop-up format with `cards:` is read, not the old vertical stack.
