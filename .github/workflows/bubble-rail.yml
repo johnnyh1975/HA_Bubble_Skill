@@ -34,3 +34,10 @@ jobs:
       - run: pip install uv
       - run: modules/bubble_rail/tests/setup.sh
       - run: python3 -m pytest -q modules/bubble_rail/tests
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.browser }}
+          path: modules/bubble_rail/tests/.shots
+          include-hidden-files: true
+          if-no-files-found: ignore

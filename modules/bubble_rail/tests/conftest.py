@@ -90,6 +90,9 @@ logger: {{default: warning}}
             if devices(tok["access_token"]): break
             stop(); start()
         else: raise RuntimeError("no demo devices\n" + (conf / "run.log").read_text()[-3000:])
+        for _ in range(180):  # modules are only there once everything has started
+            if http(base + "/api/config", token=tok["access_token"])["state"] == "RUNNING": break
+            time.sleep(1)
         tokens = {**tok, "hassUrl": base, "clientId": client, "expires": int((time.time() + tok["expires_in"]) * 1000)}
         yield {"base": base, "tokens": tokens}
     finally:
@@ -228,7 +231,8 @@ def rail(hass, browser, request):
         r = Rail(page, hass, coverage.attach(ctx, page))
         pages.append(r)
         r.open("/config/info", wait=False)
-        if not hass.get("confirmed"): r.confirm_http(); hass["confirmed"] = True
+        if not hass.get("warm"):
+            r.confirm_http(); r.save(dashboard()); r.open("home", wait=False); page.wait_for_timeout(5000); hass["warm"] = True
         r.save(config or dashboard(settings, **kw))
         return r.open(path, wait)
 

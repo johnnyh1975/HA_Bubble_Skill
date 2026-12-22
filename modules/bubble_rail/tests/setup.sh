@@ -8,5 +8,5 @@ mkdir -p .cache
 [ -x .cache/venv/bin/hass ] || { uv venv --python 3.14 .cache/venv; uv pip install --python .cache/venv/bin/python "homeassistant==$HA"; }
 [ -d .cache/bubble-card ] || git clone -q --depth 1 --branch "$CARD" https://github.com/Clooos/Bubble-Card .cache/bubble-card
 [ -d .cache/bubble-card-tools ] || git clone -q --depth 1 --branch "$TOOLS" https://github.com/Clooos/Bubble-Card-Tools .cache/bubble-card-tools
-python3 -m pip install -q pytest pyyaml playwright
+python3 -m pip install -q pytest pyyaml playwright pillow
 [ -n "${RAIL_CHROME:-}" ] || python3 -m playwright install ${CI:+--with-deps} "${RAIL_BROWSER:-chromium}"

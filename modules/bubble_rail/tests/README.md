@@ -18,5 +18,10 @@ RAIL_BROWSER=webkit tests/setup.sh && RAIL_BROWSER=webkit python3 -m pytest test
 | `RAIL_HASS`, `RAIL_BUBBLE_CARD`, `RAIL_BUBBLE_TOOLS` | existing installs instead of the cache |
 | `HA_VERSION`, `BUBBLE_CARD_VERSION`, `BUBBLE_TOOLS_VERSION` | other versions for `setup.sh` |
 
+`test_visual.py` compares screenshots of the main states, light and dark, with
+the reviewed ones in `baseline/`. That only counts on GitHub, because fonts
+differ between machines. After an intended change take the pictures from the
+artifacts `shots-<browser>` of the run, look at them and copy them over.
+
 Not covered: real phones and tablets, Safari itself (WebKit is only its
 engine), the companion apps, notches.
