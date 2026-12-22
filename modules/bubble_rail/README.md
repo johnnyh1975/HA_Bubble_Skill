@@ -1,4 +1,4 @@
-# Bubble Rail (prototype, 0.3)
+# Bubble Rail (prototype, 0.4)
 
 One Bubble Card module for phone, tablet and desktop. Each device shows either
 the floating button bar (`horizontal-buttons-stack`) or a collapsible sidebar
@@ -47,6 +47,7 @@ cards:
 
 ## Good to know
 
+- Weather cards always sit at the bottom of the sidebar, centered.
 - Collapsed, Bubble buttons shrink to their icon. Cards from Home Assistant
   (clock, weather) have no such form and are hidden until the sidebar opens.
 - Each browser remembers open or collapsed, separately per device class.

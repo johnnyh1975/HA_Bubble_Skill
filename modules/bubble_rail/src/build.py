@@ -2,7 +2,7 @@
 import json, pathlib, textwrap
 import yaml
 HERE = pathlib.Path(__file__).parent
-VERSION = "0.3"
+VERSION = "0.4"
 # English: German, French, Spanish, Italian, Dutch
 T = {
  "What each device shows": ["Was jedes Gerät zeigt", "Affichage par appareil", "Qué muestra cada dispositivo", "Cosa mostra ogni dispositivo", "Wat elk apparaat toont"],

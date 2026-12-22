@@ -1,6 +1,6 @@
 bubble_rail:
   name: "Bubble Rail"
-  version: "0.3"
+  version: "0.4"
   creator: "johnnyh1975"
   is_global: true
   description: |
@@ -371,14 +371,14 @@ bubble_rail:
         .cards::-webkit-scrollbar { display: none; }
         .cards > * { flex: none; min-width: 0; }
         .wide { --ha-card-background: transparent; --ha-card-border-width: 0; --ha-card-box-shadow: none; }
+        .weather { margin-top: auto !important; text-align: center; }
         .small .wide { display: none !important; }
-        .foot { padding: 8px; border-top: 1px solid var(--divider-color); }
-        .foot button { all: unset; box-sizing: border-box; width: 100%; height: 56px; padding-inline: 16px; display: flex; align-items: center; gap: 20px; overflow: hidden; white-space: nowrap; cursor: pointer; color: var(--secondary-text-color); font: 600 13px var(--ha-font-family-body, Roboto, sans-serif); border-radius: 28px; transition: background .2s ease; }
+        .foot { padding: 0 8px 8px; display: flex; justify-content: flex-end; }
+        .foot button { all: unset; box-sizing: border-box; width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--secondary-text-color); border-radius: 50%; transition: background .2s ease; }
         .foot button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
         @media (hover: hover) { .foot button:hover { background: var(--secondary-background-color); } }
-        .foot ha-icon { flex: none; transition: transform .25s ease; }
+        .foot ha-icon { transition: transform .25s ease; }
         .small + .foot ha-icon { transform: rotate(180deg); }
-        .small + .foot span { display: none; }
         :host(:dir(rtl)) .foot ha-icon { scale: -1 1; }
         @media (prefers-reduced-motion: reduce) { .foot * { transition: none !important; } }`);
       if (cfg.background) host.style.setProperty('--bubble-rail-background', /^[a-z][a-z-]*$/.test(cfg.background) ? `var(--${cfg.background}-color, ${cfg.background})` : cfg.background);
@@ -389,7 +389,6 @@ bubble_rail:
       const lang = (ha.hass.locale?.language || 'en').split('-')[0];
       const [fold, unfold] = { de: ['Einklappen', 'Ausklappen'], fr: ['Réduire', 'Développer'], es: ['Contraer', 'Expandir'], it: ['Comprimi', 'Espandi'], nl: ['Inklappen', 'Uitklappen'] }[lang] || ['Collapse', 'Expand'];
       el('ha-icon', '', button).setAttribute('icon', 'mdi:chevron-double-left');
-      el('span', '', button).textContent = fold;
 
       // ---------- Cards, plus the buttons of the floating bar as a menu ----------
       const menu = [];
@@ -400,6 +399,17 @@ bubble_rail:
       const cards = [...(pop.cards || [])];
       const at = { top: 0, first: 1, bottom: cards.length }[cfg.menu || 'first'];
       if (at !== undefined) cards.splice(at, 0, ...menu);
+      // The weather always closes the rail, centered above the toggle
+      const isWeather = (c) => /weather/.test(c?.type || '');
+      cards.sort((a, b) => isWeather(a) - isWeather(b));
+      const center = (e, tries = 0) => {
+        const inner = e.firstElementChild?.shadowRoot;
+        if (!inner) { if (tries < 50 && host.isConnected) setTimeout(center, 100, e, tries + 1); return; }
+        if (!inner.querySelector('.bubble-rail-center')) {
+          addStyle(inner, '.content { justify-content: center !important; } .info { flex: 0 1 auto !important; }');
+          inner.lastElementChild.className = 'bubble-rail-center';
+        }
+      };
       let built = null;
       const build = () => {
         built = cards.map((c) => {
@@ -410,6 +420,8 @@ bubble_rail:
           // Only Bubble Cards know how to shrink to an icon
           if (!JSON.stringify(c).includes('custom:bubble-card')) e.classList.add('wide');
           list.appendChild(e);
+          if (isWeather(c) && !list.querySelector('.weather')) e.classList.add('weather');
+          if (c.type === 'weather-forecast') { center(e); e.addEventListener('card-updated', () => center(e)); }
           return e;
         });
       };
