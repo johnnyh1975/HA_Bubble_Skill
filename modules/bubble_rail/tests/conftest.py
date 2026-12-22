@@ -102,7 +102,7 @@ logger: {{default: warning}}
 @pytest.fixture(scope="session")
 def browser():
     with sync_playwright() as p:
-        b = p.chromium.launch(executable_path=CHROME, args=["--no-sandbox"]) if ENGINE == "chromium" else getattr(p, ENGINE).launch()
+        b = p.chromium.launch(executable_path=CHROME, args=["--no-sandbox", "--font-render-hinting=none", "--disable-lcd-text"]) if ENGINE == "chromium" else getattr(p, ENGINE).launch()
         yield b
         b.close()
 
