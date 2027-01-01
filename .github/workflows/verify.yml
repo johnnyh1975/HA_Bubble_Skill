@@ -92,7 +92,7 @@ jobs:
           PY
 
       - name: Comment on the PR
-        uses: marocchino/sticky-pull-request-comment@v2
+        uses: marocchino/sticky-pull-request-comment@v4
         with:
           header: token-budget
           message: ${{ steps.delta.outputs.body }}
